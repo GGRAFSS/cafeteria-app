@@ -411,10 +411,11 @@ class ReporteSeminario(ReporteCafeteriaEst):
         # Capa 3 — Contenido (centro-abajo)
         # ============================================================
         self.set_text_color(11, 44, 93)
-        self.set_font(self.FONT, "B", 20)
-        self.set_xy(0, 110)
+        self.set_font(self.FONT, "B", 18)
+        self.set_xy(self.l_margin, 110)
         self.multi_cell(
-            215.9, 9,
+            self.w - self.l_margin - self.r_margin,
+            9,
             "Modelado Estocástico y Análisis Exploratorio para la\n"
             "Optimización de Filas en una\n"
             "Cafetería Universitaria",
