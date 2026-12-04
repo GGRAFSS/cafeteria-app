@@ -44,6 +44,10 @@ CSS = """
     --gris:#F5EFE6;
     --texto:#2B1B17;
     --blanco-roto:#FFFDF9;
+    --muted:#7A6258;
+    --card:#FFFDF9;
+    --matcha:#4CAF50;
+    --matcha-dark:#2E7D32;
 }
 .stApp{
     background:linear-gradient(180deg,#FDFBF7 0%,#F5EFE6 100%);
@@ -112,8 +116,10 @@ h1, h2, h3{ color:var(--azul); }
 
 /* ---------- MÉTRICAS ---------- */
 [data-testid="stMetric"]{
-    background:var(--gris); border-left:4px solid var(--azul);
-    border-radius:10px; padding:.6rem .9rem;
+    background:var(--card); border:1px solid rgba(62,39,35,.10);
+    border-left:4px solid var(--matcha); border-radius:16px;
+    padding:.6rem .9rem;
+    box-shadow:0 6px 18px rgba(62,39,35,.05);
 }
 [data-testid="stMetricLabel"] p{ color:#5D4037 !important; font-weight:600; }
 [data-testid="stMetricValue"]{ color:var(--azul); }
@@ -168,6 +174,39 @@ h1, h2, h3{ color:var(--azul); }
 }
 [data-testid="stSidebar"] [data-testid="stMetricLabel"] p{ color:#EAD8C2 !important; }
 [data-testid="stSidebar"] [data-testid="stMetricValue"]{ color:#FFFFFF; }
+
+/* ---------- Refinamientos Fase 2 (estilo SisDifusos) ---------- */
+[data-testid="stCaptionContainer"] p{ color:var(--muted); }
+
+[data-testid="stDataFrame"]{
+    border:1px solid rgba(62,39,35,.10);
+    border-radius:14px;
+    overflow:hidden;
+}
+
+[data-testid="stExpander"]{
+    border:1px solid rgba(62,39,35,.10);
+    border-radius:14px;
+    background:rgba(255,253,249,.72);
+}
+
+[data-baseweb="slider"] [role="slider"]{
+    background-color:var(--matcha);
+    border-color:var(--matcha-dark);
+}
+
+.stButton > button:focus-visible,
+.stDownloadButton > button:focus-visible{
+    outline:3px solid rgba(76,175,80,.35);
+    outline-offset:2px;
+}
+
+::selection{
+    background:rgba(212,163,115,.42);
+    color:var(--azul);
+}
+
+html{ scroll-behavior:smooth; }
 """
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
