@@ -487,57 +487,112 @@ class ReporteCafeteriaEst(FPDF):
 
     # ---------- PORTADA INSTITUCIONAL ----------
     def portada_institucional(self):
-        """Portada tipo tesis con los dos logos institucionales."""
+        """Portada del Reporte Completo (U1-U4) con Fondo_Portada.png como base."""
         self._saltar_header_footer(True)
         self.add_page()
 
-        logo_tec = _get_asset_path("logo_tecnm_virtual.png")
-        logo_ia = _get_asset_path("logo_maestria_ia.png")
-        if logo_tec:
-            self.image(logo_tec, x=92, y=18, w=26)
-        if logo_ia:
-            self.image(logo_ia, x=91, y=232, w=28)
+        # ============================================================
+        # Capa 1 — Fondo (aspect-fit sobre A4 210×297)
+        # ============================================================
+        fondo_path = _get_asset_path("Fondo_Portada.png")
+        if fondo_path:
+            ratio = 1284 / 1754  # ≈ 0.732
+            page_w, page_h = 210.0, 297.0
+            if page_w / page_h > ratio:
+                h = page_h
+                w = h * ratio
+                x = (page_w - w) / 2
+                y = 0
+            else:
+                w = page_w
+                h = w / ratio
+                x = 0
+                y = (page_h - h) / 2
+            self.image(fondo_path, x=x, y=y, w=w, h=h)
 
-        self.set_y(66)
-        self.set_font(self.FONT, "B", 14)
-        self.set_text_color(*AZUL)
-        self.cell(0, 8, "INSTITUTO TECNOLÓGICO DE TIJUANA", 0, 1, "C")
-        self.set_font(self.FONT, "", 11)
-        self.cell(0, 6, PROGRAMA, 0, 1, "C")
-        self.ln(6)
+        # ============================================================
+        # Capa 2 — Bloque institucional (arriba)
+        # ============================================================
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "B", 16)
+        self.set_xy(0, 26)
+        self.cell(210, 8, "INSTITUTO TECNOLÓGICO DE TIJUANA", align="C")
 
-        self.set_draw_color(*AZUL)
-        self.line(60, self.get_y(), 150, self.get_y())
-        self.ln(10)
-
-        self.set_font(self.FONT, "B", 18)
-        self.set_text_color(0, 0, 0)
-        self.multi_cell(0, 9, "Reporte de Modelos Estadísticos\n"
-                              "Cafetería Universitaria", 0, "C")
-        self.ln(3)
-        self.set_font(self.FONT, "I", 12)
-        self.cell(0, 7, "Proyecto Integrador — Unidades 1 a 4", 0, 1, "C")
-        self.ln(6)
-
-        self.set_draw_color(*AZUL)
-        self.line(60, self.get_y(), 150, self.get_y())
-        self.ln(14)
-
-        self.set_font(self.FONT, "", 11)
-        self.cell(0, 6, "Autores:", 0, 1, "C")
         self.set_font(self.FONT, "B", 11)
-        for autor in AUTORES:
-            self.cell(0, 6, autor, 0, 1, "C")
-        self.ln(7)
+        self.set_xy(0, 36)
+        self.cell(210, 6, PROGRAMA, align="C")
+
+        # Logos laterales (silencioso si falta el asset)
+        logo_tec = _get_asset_path("logo_tecnm_virtual.png")
+        if logo_tec:
+            self.image(logo_tec, x=30, y=54, w=28)
+        logo_ia = _get_asset_path("logo_maestria_ia.png")
+        if logo_ia:
+            self.image(logo_ia, x=156, y=54, w=24)
+
+        # Divisor dorado vertical (centro de la página A4: 210/2 = 105)
+        self.set_fill_color(181, 148, 91)
+        self.rect(104.5, 54, 1, 24, style="F")
+
+        # ============================================================
+        # Capa 3 — Contenido (centro-abajo)
+        # ============================================================
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "B", 18)
+        self.set_xy(self.l_margin, 116)
+        self.multi_cell(
+            self.w - self.l_margin - self.r_margin,
+            9,
+            "Análisis Estadístico y Modelado Predictivo\n"
+            "del Flujo de Clientes en una\n"
+            "Cafetería Universitaria",
+            align="C",
+        )
+
+        self.set_text_color(181, 148, 91)
+        self.set_font(self.FONT, "B", 11)
+        self.set_xy(0, 170)
+        self.cell(210, 6, "REPORTE COMPLETO", align="C")
+
+        # Línea dorada horizontal (60 mm centrada en A4: (210-60)/2 = 75)
+        self.set_draw_color(181, 148, 91)
+        self.set_line_width(0.8)
+        self.line(75, 177, 135, 177)
+
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "", 9)
+        self.set_xy(0, 198)
+        self.cell(210, 5, "PRESENTA", align="C")
+
+        self.set_font(self.FONT, "B", 14)
+        self.set_xy(0, 205)
+        self.cell(210, 7, " · ".join(AUTORES), align="C")
+
+        # (Sin email: el archivo no define constante EMAIL y el método
+        #  original tampoco lo mostraba.)
+
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "", 9)
+        self.set_xy(0, 235)
+        self.cell(210, 5, "DOCENTE", align="C")
+
+        self.set_font(self.FONT, "B", 12)
+        self.set_xy(0, 242)
+        self.cell(210, 6, DOCENTE, align="C")
 
         self.set_font(self.FONT, "", 10)
-        self.cell(0, 6, f"Docente: {DOCENTE}", 0, 1, "C")
-        self.cell(0, 6, INSTITUCION, 0, 1, "C")
-
-        self.ln(8)
-        self.set_font(self.FONT, "I", 10)
-        self.cell(0, 6, "Tijuana, Baja California", 0, 1, "C")
-        self.cell(0, 6, f"Noviembre {datetime.now().year}", 0, 1, "C")
+        self.set_text_color(11, 44, 93)
+        # La base usa b_margin=20 (page_break_trigger=277 mm); en y=276 un
+        # bloque de alto 5 dispararía salto de página, sacando ciudad/fecha a
+        # otra hoja. Se desactiva el salto automático sólo para este pie y se
+        # restaura de inmediato (la geometría y=276 se conserva intacta).
+        _apb = self.auto_page_break
+        self.auto_page_break = False
+        self.set_xy(37.5, 276)
+        self.cell(80, 5, "Tijuana, Baja California", align="L")
+        self.set_xy(92.5, 276)
+        self.cell(80, 5, f"Diciembre {datetime.now().year}", align="R")
+        self.auto_page_break = _apb
 
         self._saltar_header_footer(False)
 
