@@ -1,11 +1,11 @@
 """
-Fase 1: secciones 1-5 del Reporte de Seminario I.
+Fases 1-2 del Reporte de Seminario I: secciones 1-9.
 
-Genera el PDF del anteproyecto (Título, Objetivos, Justificación, Metas e
-Introducción) reutilizando la infraestructura de ``ReporteCafeteriaEst``
+Genera el PDF del anteproyecto (Título, Objetivos, Justificación, Metas,
+Introducción, Metodología, Esquema general, Resultados y Análisis de
+Resultados) reutilizando la infraestructura de ``ReporteCafeteriaEst``
 (portada, fuentes Unicode, índices, encabezado/pie y helpers de párrafo y
-tabla). Las secciones 6-11 quedan como marcadores de posición para las fases
-posteriores.
+tabla). Las secciones 10-11 quedan como marcadores de la Fase 3.
 """
 import io
 from datetime import datetime
@@ -378,18 +378,24 @@ class ReporteSeminario(ReporteCafeteriaEst):
             "tabla y figura está numerada y referenciada en el texto."
         )
         self.ln(3)
-        contexto = ctx.get("contexto", {}) or {}
-        resumen = ctx.get("resumen_exec", {}) or {}
+        # ``mod_reporte_est._contexto`` entrega los KPIs en "kpis"; se
+        # aceptan también las claves "resumen_exec"/"contexto" para no
+        # romper si el contexto cambia de forma.
+        resumen = ctx.get("resumen_exec") or ctx.get("kpis") or {}
+        contexto = ctx.get("contexto") or {}
 
         # 8.1 Descriptiva
         self.subtitulo("8.1 · Unidad 1 — Análisis descriptivo")
         tab_num = self._sig_tab()
+        n_total = contexto.get("total_registros_bd",
+                               resumen.get("n_total", 0))
+        n_limpios = contexto.get("registros_limpios",
+                                 resumen.get("n_clean", 0))
         self.parrafo(
-            f"El dataset analizado contiene "
-            f"{contexto.get('total_registros_bd', 0)} registros, de los "
-            f"cuales {contexto.get('registros_limpios', 0)} permanecen "
-            f"tras la limpieza de outliers. La Tabla {tab_num} resume las "
-            f"métricas principales del flujo de clientes."
+            f"El dataset analizado contiene {n_total} registros, de los "
+            f"cuales {n_limpios} permanecen tras la limpieza de outliers. "
+            f"La Tabla {tab_num} resume las métricas principales del "
+            f"flujo de clientes."
         )
         self.caption_tabla("Métricas descriptivas del dataset")
         filas_8_1 = [
@@ -493,11 +499,13 @@ class ReporteSeminario(ReporteCafeteriaEst):
             "los traduce en implicaciones operativas para la cafetería."
         )
         self.ln(2)
+        # Métricas reales para la IA: ``_contexto`` las entrega en "kpis".
+        metricas_ia = ctx.get("resumen_exec") or ctx.get("kpis") or {}
         try:
             from mod_ia_analista import analizar_seccion_ia
             resultado = analizar_seccion_ia(
                 "Análisis de Resultados · Seminario I",
-                ctx.get("contexto", {}),
+                metricas_ia,
                 "El análisis de las cuatro unidades muestra patrones "
                 "consistentes de flujo de clientes.",
                 doble_capa=True,
@@ -516,6 +524,20 @@ class ReporteSeminario(ReporteCafeteriaEst):
                 "aporta calibración probabilística."
             )
             simple = None
+        simple = (simple or "").strip()
+        if not simple:
+            # Respaldo curado: la sección siempre muestra las dos capas,
+            # incluso si la IA no está disponible o sólo devuelve una.
+            simple = (
+                "Dicho de forma sencilla: las filas de la cafetería no "
+                "aparecen al azar, se repiten siempre en el mismo tramo de "
+                "la mañana. Saber cuánto espera en promedio un cliente y de "
+                "qué depende esa espera permite decidir cuántas personas "
+                "deben estar en caja a cada hora, en vez de adivinar. La "
+                "recomendación práctica es reforzar al personal en las "
+                "horas de mayor afluencia y volver a medir después de cada "
+                "cambio para confirmar que la fila realmente bajó."
+            )
         if tecnico:
             self.subtitulo("Lectura técnica")
             self.parrafo(tecnico)
@@ -537,7 +559,7 @@ class ReporteSeminario(ReporteCafeteriaEst):
 # API PÚBLICA
 # ============================================================
 def generar_reporte_seminario_pdf(df=None) -> tuple[bytes | None, str | None]:
-    """Genera el PDF de la Fase 1 del Reporte de Seminario I.
+    """Genera el PDF del Reporte de Seminario I (secciones 1-9).
 
     Devuelve ``(bytes_pdf, None)`` si todo va bien o ``(None, mensaje)``
     cuando no hay datos suficientes o falla la construcción del PDF.
