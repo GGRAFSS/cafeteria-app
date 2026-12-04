@@ -24,3 +24,6 @@ _out_*.txt
 # Artefactos de test
 Seminario_*_test.pdf
 
+
+# Artefactos de generación de reportes
+Seminario_*.pdf
