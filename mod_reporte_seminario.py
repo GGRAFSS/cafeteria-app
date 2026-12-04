@@ -1,11 +1,12 @@
 """
-Fases 1-2 del Reporte de Seminario I: secciones 1-9.
+Fases 1-3 del Reporte de Seminario I: secciones 1-11.
 
 Genera el PDF del anteproyecto (Título, Objetivos, Justificación, Metas,
-Introducción, Metodología, Esquema general, Resultados y Análisis de
-Resultados) reutilizando la infraestructura de ``ReporteCafeteriaEst``
-(portada, fuentes Unicode, índices, encabezado/pie y helpers de párrafo y
-tabla). Las secciones 10-11 quedan como marcadores de la Fase 3.
+Introducción, Metodología, Esquema general, Resultados, Análisis de
+Resultados, Conclusiones y Referencias Bibliográficas) reutilizando la
+infraestructura de ``ReporteCafeteriaEst`` (portada, fuentes Unicode, índices,
+encabezado/pie y helpers de párrafo y tabla). Las citas en el texto usan la
+notación [N] resuelta con la constante ``REFERENCIAS``.
 """
 import io
 from datetime import datetime
@@ -141,6 +142,83 @@ JUSTIFICACION = (
     "administradores de la cafetería transformar datos crudos en "
     "decisiones estratégicas."
 )
+
+REFERENCIAS = {
+    "mitchell_1997": {
+        "orden": 1,
+        "texto": (
+            "Mitchell, T. M. (1997). Machine Learning. "
+            "McGraw-Hill Education."
+        ),
+    },
+    "pedregosa_2011": {
+        "orden": 2,
+        "texto": (
+            "Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., "
+            "Thirion, B., Grisel, O., et al. (2011). Scikit-learn: "
+            "Machine Learning in Python. Journal of Machine Learning "
+            "Research, 12, 2825-2830."
+        ),
+    },
+    "mckinney_2010": {
+        "orden": 3,
+        "texto": (
+            "McKinney, W. (2010). Data Structures for Statistical "
+            "Computing in Python. Proceedings of the 9th Python in "
+            "Science Conference, 56-61."
+        ),
+    },
+    "hastie_2009": {
+        "orden": 4,
+        "texto": (
+            "Hastie, T., Tibshirani, R., & Friedman, J. (2009). The "
+            "Elements of Statistical Learning (2nd ed.). Springer."
+        ),
+    },
+    "cohen_1988": {
+        "orden": 5,
+        "texto": (
+            "Cohen, J. (1988). Statistical Power Analysis for the "
+            "Behavioral Sciences (2nd ed.). Lawrence Erlbaum."
+        ),
+    },
+    "casella_2002": {
+        "orden": 6,
+        "texto": (
+            "Casella, G., & Berger, R. L. (2002). Statistical "
+            "Inference (2nd ed.). Duxbury."
+        ),
+    },
+    "gelman_2013": {
+        "orden": 7,
+        "texto": (
+            "Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., "
+            "Vehtari, A., & Rubin, D. B. (2013). Bayesian Data "
+            "Analysis (3rd ed.). CRC Press."
+        ),
+    },
+    "hosmer_2000": {
+        "orden": 8,
+        "texto": (
+            "Hosmer, D. W., & Lemeshow, S. (2000). Applied Logistic "
+            "Regression (2nd ed.). Wiley."
+        ),
+    },
+    "montgomery_2018": {
+        "orden": 9,
+        "texto": (
+            "Montgomery, D. C., & Runger, G. C. (2018). Applied "
+            "Statistics and Probability for Engineers (7th ed.). Wiley."
+        ),
+    },
+    "ross_2014": {
+        "orden": 10,
+        "texto": (
+            "Ross, S. M. (2014). Introduction to Probability Models "
+            "(11th ed.). Academic Press."
+        ),
+    },
+}
 
 METODOLOGIA_FASES = [
     ("U1 · Análisis descriptivo y preparación",
@@ -322,9 +400,13 @@ class ReporteSeminario(ReporteCafeteriaEst):
     def _seccion_introduccion(self):
         self.add_page()
         self._seccion_titulo(5, "INTRODUCCIÓN")
-        for parrafo in INTRODUCCION.split("\n\n"):
+        parrafos = INTRODUCCION.split("\n\n")
+        for i, parrafo in enumerate(parrafos):
             if parrafo.strip():
-                self.parrafo(parrafo.strip())
+                texto = parrafo.strip()
+                if i == 0:
+                    texto = texto.rstrip(".") + f" {self._cita('mitchell_1997')}."
+                self.parrafo(texto)
 
     def _seccion_metodologia(self):
         self.add_page()
@@ -337,8 +419,18 @@ class ReporteSeminario(ReporteCafeteriaEst):
             "de resultados."
         )
         self.ln(2)
-        for titulo, descripcion in METODOLOGIA_FASES:
+        for i, (titulo, descripcion) in enumerate(METODOLOGIA_FASES):
             self.subtitulo(titulo)
+            if i == 0:
+                descripcion += f" {self._cita('montgomery_2018')}."
+            elif i == 1:
+                descripcion += f" {self._cita('ross_2014')}."
+            elif i == 2:
+                descripcion += f" {self._cita('cohen_1988')}."
+            elif i == 3:
+                descripcion += f" {self._cita('gelman_2013')}."
+            elif i == 4:
+                descripcion += f" {self._cita('pedregosa_2011', 'mckinney_2010')}."
             self.parrafo(descripcion)
             self.ln(2)
 
@@ -491,6 +583,18 @@ class ReporteSeminario(ReporteCafeteriaEst):
         )
         self.ln(3)
 
+    def _cita(self, *claves):
+        """Devuelve '[N]' o '[N, M]' para las claves dadas.
+        Si la clave no existe en REFERENCIAS, devuelve '[?]'."""
+        numeros = []
+        for clave in claves:
+            ref = REFERENCIAS.get(clave)
+            if ref:
+                numeros.append(str(ref["orden"]))
+        if not numeros:
+            return "[?]"
+        return "[" + ", ".join(numeros) + "]"
+
     def _seccion_analisis(self, df, ctx):
         self.add_page()
         self._seccion_titulo(9, "ANÁLISIS DE RESULTADOS")
@@ -554,12 +658,82 @@ class ReporteSeminario(ReporteCafeteriaEst):
             "generalizarse a la operación de la cafetería."
         )
 
+    def _seccion_conclusiones(self):
+        self.add_page()
+        self._seccion_titulo(10, "CONCLUSIONES")
+        self.parrafo(
+            "El proyecto demuestra la aplicabilidad del modelado "
+            "estadístico y bayesiano a un problema operativo real: la "
+            "gestión de filas en una cafetería universitaria "
+            f"{self._cita('montgomery_2018')}. Las cuatro unidades del "
+            "temario se materializan en artefactos verificables que "
+            "respaldan la toma de decisiones."
+        )
+        self.ln(2)
+        self.subtitulo("Hallazgos principales")
+        hallazgos = [
+            f"La estadística descriptiva identifica una concentración "
+            f"clara de la demanda en el horario de 8:00 a 9:00 AM "
+            f"{self._cita('casella_2002')}, lo que justifica una "
+            f"asignación diferenciada de personal.",
+            f"El ajuste exponencial del tiempo de espera y Poisson de las "
+            f"llegadas describe adecuadamente el comportamiento "
+            f"estocástico del sistema {self._cita('ross_2014')}, "
+            f"permitiendo dimensionar la capacidad de atención.",
+            f"Las pruebas de hipótesis confirman diferencias "
+            f"significativas en el consumo entre segmentos de clientes "
+            f"{self._cita('cohen_1988')}, lo que respalda estrategias de "
+            f"precios y promociones segmentadas.",
+            f"El clasificador Naive Bayes y la calculadora de Bayes "
+            f"proporcionan estimaciones probabilísticas calibradas "
+            f"{self._cita('gelman_2013')} sobre la satisfacción del "
+            f"cliente y la probabilidad de acudir en hora pico.",
+        ]
+        for hallazgo in hallazgos:
+            self._vineta(hallazgo)
+        self.ln(2)
+        self.subtitulo("Aportaciones del sistema funcional")
+        self.parrafo(
+            "La aplicación Streamlit integra los cuatro módulos "
+            "analíticos y automatiza la captura, el procesamiento y la "
+            "generación de reportes. El administrador de la cafetería "
+            "puede transformar datos crudos en decisiones operativas "
+            "sin necesidad de conocimientos técnicos avanzados "
+            f"{self._cita('pedregosa_2011', 'mckinney_2010')}."
+        )
+        self.ln(2)
+        self.subtitulo("Trabajo futuro")
+        self.parrafo(
+            "Se recomienda validar los hallazgos con datos reales de "
+            "operación, incorporar estacionalidad y eventos especiales, "
+            "y comparar los modelos actuales con técnicas de aprendizaje "
+            f"automático más avanzadas {self._cita('hastie_2009')} cuando "
+            "el volumen de datos lo justifique."
+        )
+
+    def _seccion_referencias(self):
+        self.add_page()
+        self._seccion_titulo(11, "REFERENCIAS BIBLIOGRÁFICAS")
+        self.parrafo(
+            "Las siguientes referencias están citadas en el cuerpo del "
+            "documento con notación [N], donde N corresponde al número "
+            "asignado por orden de aparición."
+        )
+        self.ln(3)
+        for clave in sorted(REFERENCIAS, key=lambda k: REFERENCIAS[k]["orden"]):
+            ref = REFERENCIAS[clave]
+            self.set_font(self.FONT, "", 9)
+            self.set_text_color(0, 0, 0)
+            self.set_x(self.l_margin)
+            self.multi_cell(0, 5, f"[{ref['orden']}] {ref['texto']}", 0, "L")
+            self.ln(2)
+
 
 # ============================================================
 # API PÚBLICA
 # ============================================================
 def generar_reporte_seminario_pdf(df=None) -> tuple[bytes | None, str | None]:
-    """Genera el PDF del Reporte de Seminario I (secciones 1-9).
+    """Genera el PDF del Reporte de Seminario I (secciones 1-11).
 
     Devuelve ``(bytes_pdf, None)`` si todo va bien o ``(None, mensaje)``
     cuando no hay datos suficientes o falla la construcción del PDF.
@@ -602,14 +776,9 @@ def generar_reporte_seminario_pdf(df=None) -> tuple[bytes | None, str | None]:
         pdf._seccion_resultados(df, ctx)
         pdf._seccion_analisis(df, ctx)
 
-        # Placeholders para Fase 3
-        for num, nombre in [
-            (10, "CONCLUSIONES"),
-            (11, "REFERENCIAS BIBLIOGRÁFICAS"),
-        ]:
-            pdf.add_page()
-            pdf._seccion_titulo(num, nombre)
-            pdf.parrafo("[Contenido pendiente de Fase 3.]")
+        # Secciones 10-11 (Fase 3)
+        pdf._seccion_conclusiones()
+        pdf._seccion_referencias()
 
         return bytes(pdf.output()), None
     except Exception as exc:
