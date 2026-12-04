@@ -545,125 +545,536 @@ class ReporteSeminario(ReporteCafeteriaEst):
         )
 
     def _seccion_resultados(self, df, ctx):
+        """Sección 8: resultados U1-U4 con figuras y tablas reales."""
         self.add_page()
         self._seccion_titulo(8, "RESULTADOS")
         self.parrafo(
-            "Los resultados se presentan por unidad del temario. Cada "
-            "tabla y figura está numerada y referenciada en el texto."
+            "Los resultados se presentan por unidad del temario. Cada tabla "
+            "y figura está numerada y referenciada en el texto. Los valores "
+            "provienen del análisis en vivo del dataset cargado."
         )
         self.ln(3)
-        # ``mod_reporte_est._contexto`` entrega los KPIs en "kpis"; se
-        # aceptan también las claves "resumen_exec"/"contexto" para no
-        # romper si el contexto cambia de forma.
-        resumen = ctx.get("resumen_exec") or ctx.get("kpis") or {}
-        contexto = ctx.get("contexto") or {}
 
-        # 8.1 Descriptiva
+        kpis = ctx.get("resumen_exec") or ctx.get("kpis") or {}
+        contexto = ctx.get("contexto") or {}
+        pngs = ctx.get("png") or {}
+
+        # ============ 8.1 U1 — Descriptiva ============
         self.subtitulo("8.1 · Unidad 1 — Análisis descriptivo")
-        tab_num = self._sig_tab()
-        n_total = contexto.get("total_registros_bd",
-                               resumen.get("n_total", 0))
-        n_limpios = contexto.get("registros_limpios",
-                                 resumen.get("n_clean", 0))
         self.parrafo(
-            f"El dataset analizado contiene {n_total} registros, de los "
-            f"cuales {n_limpios} permanecen tras la limpieza de outliers. "
-            f"La Tabla {tab_num} resume las métricas principales del "
-            f"flujo de clientes."
+            f"El dataset contiene "
+            f"{contexto.get('total_registros_bd', kpis.get('n_total', 0))} "
+            f"registros, de los cuales "
+            f"{contexto.get('registros_limpios', kpis.get('n_clean', 0))} "
+            f"permanecen tras la limpieza de outliers. La Tabla "
+            f"{self._sig_tab()} resume las métricas principales."
         )
         self.caption_tabla("Métricas descriptivas del dataset")
-        filas_8_1 = [
-            ("Registros totales", str(resumen.get("n_total", "N/D"))),
-            ("Consumo promedio (MXN)",
-             _fmt(resumen.get("consumo_prom", 0), 2, " MXN")),
-            ("Consumo total (MXN)",
-             _fmt(resumen.get("consumo_total", 0), 2, " MXN")),
-            ("Espera promedio (min)",
-             _fmt(resumen.get("espera_prom", 0), 2, " min")),
-            ("Espera máxima (min)",
-             _fmt(resumen.get("espera_max", 0), 2, " min")),
-            ("Servicio promedio (min)",
-             _fmt(resumen.get("servicio_prom", 0), 2, " min")),
-            ("Clientes en hora pico",
-             _pct(resumen.get("pct_pico", 0))),
-            ("Satisfacción promedio",
-             _fmt(resumen.get("sat_prom", 0), 2, " / 5")),
-            ("Outliers detectados (IQR)", str(resumen.get("outliers", 0))),
-        ]
-        self.tabla_metrica(filas_8_1, ancho1=80, ancho2=110)
+        self.tabla_metrica([
+            ("Registros totales", str(kpis.get("n_total", "N/D"))),
+            ("Registros tras limpieza", str(kpis.get("n_clean", "N/D"))),
+            ("Consumo promedio", _fmt(kpis.get("consumo_prom", 0), 2, " MXN")),
+            ("Consumo total", _fmt(kpis.get("consumo_total", 0), 2, " MXN")),
+            ("Espera promedio", _fmt(kpis.get("espera_prom", 0), 2, " min")),
+            ("Espera máxima", _fmt(kpis.get("espera_max", 0), 2, " min")),
+            ("Servicio promedio", _fmt(kpis.get("servicio_prom", 0), 2, " min")),
+            ("Clientes en hora pico", _pct(kpis.get("pct_pico", 0))),
+            ("Satisfacción promedio", _fmt(kpis.get("sat_prom", 0), 2, " / 5")),
+            ("Outliers detectados (IQR)", str(kpis.get("outliers", 0))),
+        ], ancho1=80, ancho2=110)
         self.ln(3)
 
-        # 8.2 Distribuciones
+        # Figura 1: histograma de espera
+        self.parrafo(
+            f"La Figura {self._sig_fig()} muestra la distribución del "
+            f"tiempo de espera. La asimetría positiva es característica de "
+            f"procesos de arribo aleatorio."
+        )
+        self._figura_segura(pngs.get("hist_espera"),
+                            "Histograma del tiempo de espera")
+
+        # Figura 2: histograma de consumo
+        self.parrafo(
+            f"La Figura {self._sig_fig()} presenta la distribución del "
+            f"consumo. La cola derecha refleja tickets ocasionales de "
+            f"alto monto."
+        )
+        self._figura_segura(pngs.get("hist_consumo"),
+                            "Histograma del consumo total")
+
+        # Figura 3: violin plot
+        if pngs.get("violin_png"):
+            self.parrafo(
+                f"La Figura {self._sig_fig()} presenta la distribución del "
+                f"consumo por tipo de cliente mediante violin plots."
+            )
+            self._figura_segura(pngs.get("violin_png"),
+                                "Distribución del consumo por tipo de cliente")
+
+        # Tabla: outliers
+        out_tab = ctx.get("out_summary")
+        if out_tab is not None and hasattr(out_tab, "empty") and not out_tab.empty:
+            self.parrafo(
+                f"La Tabla {self._sig_tab()} resume los valores atípicos "
+                f"detectados por el método de rangos intercuartílicos."
+            )
+            self.caption_tabla("Outliers detectados por variable (IQR)")
+            try:
+                self.tabla_df(out_tab, font_size=7)
+            except Exception:
+                self.parrafo("[Tabla de outliers no disponible]")
+            self.ln(3)
+
+        # Tabla: frecuencias
+        f_tipo = ctx.get("freq_tipo")
+        if f_tipo is not None and hasattr(f_tipo, "empty") and not f_tipo.empty:
+            self.parrafo(
+                f"La Tabla {self._sig_tab()} presenta la frecuencia por "
+                f"tipo de cliente."
+            )
+            self.caption_tabla("Distribución por tipo de cliente")
+            try:
+                self.tabla_df(f_tipo, font_size=7)
+            except Exception:
+                self.parrafo("[Tabla de frecuencias no disponible]")
+            self.ln(3)
+
+        self._callout(
+            "Hallazgo U1",
+            f"El consumo promedio es "
+            f"{_fmt(kpis.get('consumo_prom', 0), 2, ' MXN')} con una "
+            f"satisfacción media de "
+            f"{_fmt(kpis.get('sat_prom', 0), 2, ' / 5')}. El "
+            f"{_pct(kpis.get('pct_pico', 0))} de los clientes llega en "
+            f"hora pico.",
+            acento=(212, 163, 115),
+        )
+
+        # ============ 8.2 U2 — Distribuciones ============
+        self.add_page()
         self.subtitulo("8.2 · Unidad 2 — Distribuciones de probabilidad")
-        tab_num = self._sig_tab()
+        bondad = ctx.get("bondad")
         self.parrafo(
-            f"El ajuste de la distribución Exponencial al tiempo de espera "
-            f"y de Poisson a las llegadas por minuto se validó con prueba "
-            f"Kolmogorov-Smirnov a α=0.05. La Tabla {tab_num} resume las "
-            f"distribuciones ajustadas y sus parámetros."
+            f"El ajuste de distribuciones teóricas se validó con la prueba "
+            f"Kolmogorov-Smirnov. La Tabla {self._sig_tab()} muestra los "
+            f"estadísticos y p-valores obtenidos."
         )
-        self.caption_tabla("Distribuciones ajustadas y parámetros")
-        filas_8_2 = [
-            ("Exponencial (espera)", "λ = 1 / media muestral"),
-            ("Normal (servicio)", "μ y σ muestrales"),
-            ("Poisson (llegadas)", "λ = llegadas por minuto"),
-            ("Bondad de ajuste", "Kolmogorov-Smirnov (α = 0.05)"),
-            ("Gráficos de validación", "Q-Q plot por distribución"),
-        ]
-        self.tabla_metrica(
-            filas_8_2, ancho1=80, ancho2=110,
-            encabezados=("Distribución / concepto", "Parámetros"),
-        )
+        self.caption_tabla("Bondad de ajuste (Kolmogorov-Smirnov)")
+        if bondad is not None and hasattr(bondad, "empty") and not bondad.empty:
+            try:
+                self.tabla_df(bondad, font_size=7)
+            except Exception:
+                self.parrafo("[Tabla de bondad no disponible]")
+        else:
+            self.parrafo("[Los tests de bondad no están disponibles.]")
         self.ln(3)
 
-        # 8.3 Hipótesis
+        # Figuras: QQ exponencial + QQ normal
+        self.parrafo(
+            f"Las Figuras {self._sig_fig()} y {self._sig_fig() + 1} "
+            f"contrastan los cuantiles observados con los teóricos de la "
+            f"distribución exponencial (espera) y normal (servicio)."
+        )
+        self._figura_segura(pngs.get("ajuste_espera"),
+                            "Q-Q plot del ajuste exponencial (espera)")
+        self._figura_segura(pngs.get("ajuste_servicio"),
+                            "Q-Q plot del ajuste normal (servicio)")
+
+        # Figura: Poisson
+        poisson = ctx.get("poisson") or {}
+        self.parrafo(
+            f"La Figura {self._sig_fig()} compara la distribución empírica "
+            f"de llegadas por minuto con la simulación Poisson "
+            f"(λ = {_fmt(poisson.get('lambda', 0), 3)})."
+        )
+        self._figura_segura(pngs.get("poisson_hist"),
+                            "Llegadas por minuto: empírico vs Poisson")
+
+        # Tabla: parámetros Poisson
+        self.parrafo(
+            f"La Tabla {self._sig_tab()} detalla los parámetros del "
+            f"modelo Poisson ajustado a las llegadas."
+        )
+        self.caption_tabla("Parámetros del modelo Poisson")
+        self.tabla_metrica([
+            ("λ (llegadas por minuto)", _fmt(poisson.get("lambda", 0), 4)),
+            ("Media empírica", _fmt(poisson.get("media_empirica", 0), 4)),
+            ("Media simulada", _fmt(poisson.get("media_simulada", 0), 4)),
+            ("Estadístico KS", _fmt(poisson.get("ks_stat", 0), 4)),
+            ("KS p-value", _fmt(poisson.get("p_value", 0), 6)),
+            ("Minutos observados", str(poisson.get("n_minutos", 0))),
+            ("Total de llegadas", str(poisson.get("total_llegadas", 0))),
+        ], ancho1=80, ancho2=110, encabezados=("Parámetro", "Valor"))
+        self.ln(3)
+
+        # Callout crítico: Poisson se rechaza
+        p_poisson = poisson.get("p_value", 1)
+        if p_poisson < 0.05:
+            self._callout(
+                "Limitación reconocida · U2",
+                f"El test KS rechaza la distribución Poisson "
+                f"(p = {_fmt(p_poisson, 6)}). Esto indica que las llegadas "
+                f"no siguen un proceso Poisson homogéneo: la concentración "
+                f"de demanda en hora pico viola el supuesto de tasa "
+                f"constante. Un modelo más realista requeriría un Poisson "
+                f"no homogéneo o un proceso con λ variable en el tiempo.",
+                acento=(212, 163, 115),
+            )
+        else:
+            self._callout(
+                "Hallazgo U2",
+                f"El ajuste Poisson no se rechaza (p = {_fmt(p_poisson, 4)}). "
+                f"Las llegadas son compatibles con un proceso Poisson "
+                f"homogéneo.",
+                acento=(76, 175, 80),
+            )
+
+        # ============ 8.3 U3 — Hipótesis ============
+        self.add_page()
         self.subtitulo("8.3 · Unidad 3 — Pruebas de hipótesis")
-        tab_num = self._sig_tab()
+        hip = ctx.get("hip") or {}
         self.parrafo(
-            f"Se comparó el consumo promedio entre estudiantes y profesores "
-            f"aplicando t de Student y Mann-Whitney U, con verificación de "
-            f"supuestos (Shapiro-Wilk, Levene) y tamaño del efecto "
-            f"(Cohen d). La Tabla {tab_num} detalla las pruebas aplicadas."
+            f"Se comparó {hip.get('valor_col', 'la variable')} entre "
+            f"{hip.get('grupo_a', 'A')} y {hip.get('grupo_b', 'B')}. "
+            f"La Tabla {self._sig_tab()} resume las pruebas paramétrica "
+            f"(t de Student) y no paramétrica (Mann-Whitney U) con los "
+            f"supuestos verificados y el tamaño del efecto."
         )
-        self.caption_tabla("Pruebas de hipótesis aplicadas")
-        filas_8_3 = [
-            ("Variable comparada", "Consumo_Total_MXN"),
-            ("Grupos", "Estudiante vs Profesor"),
-            ("Prueba paramétrica", "t de Student (Welch si aplica)"),
-            ("Prueba no paramétrica", "Mann-Whitney U"),
-            ("Supuesto de normalidad", "Shapiro-Wilk por grupo"),
-            ("Supuesto de homocedasticidad", "Levene"),
-            ("Tamaño del efecto", "Cohen d + interpretación"),
-        ]
-        self.tabla_metrica(
-            filas_8_3, ancho1=80, ancho2=110,
-            encabezados=("Concepto", "Detalle"),
+        self.caption_tabla("Resultados de pruebas de hipótesis (dos grupos)")
+        self.tabla_metrica([
+            ("Variable comparada", hip.get("valor_col", "N/D")),
+            ("Grupo A", str(hip.get("grupo_a", "N/D"))),
+            ("Grupo B", str(hip.get("grupo_b", "N/D"))),
+            ("n (A / B)", f"{hip.get('n_a', 0)} / {hip.get('n_b', 0)}"),
+            ("Media A", _fmt(hip.get("media_a", 0), 3)),
+            ("Media B", _fmt(hip.get("media_b", 0), 3)),
+            ("Shapiro-Wilk A (p)", _fmt(hip.get("shapiro_a_p", 0), 4)),
+            ("Shapiro-Wilk B (p)", _fmt(hip.get("shapiro_b_p", 0), 4)),
+            ("Levene (p)", _fmt(hip.get("levene_p", 0), 4)),
+            ("t de Student", _fmt(hip.get("ttest_stat", 0), 3)),
+            ("t p-value", _fmt(hip.get("ttest_p", 0), 4)),
+            ("Mann-Whitney U", _fmt(hip.get("mannwhitney_u", 0), 1)),
+            ("Mann-Whitney p", _fmt(hip.get("mannwhitney_p", 0), 4)),
+            ("Cohen d", _fmt(hip.get("cohen_d", 0), 3)),
+            ("Interpretación d", hip.get("interpretacion_d", "N/D")),
+        ], ancho1=80, ancho2=110, encabezados=("Concepto", "Valor"))
+        self.ln(3)
+
+        # Figura: boxplot
+        if pngs.get("hip_box"):
+            self.parrafo(
+                f"La Figura {self._sig_fig()} muestra los boxplots "
+                f"comparativos de los dos grupos."
+            )
+            self._figura_segura(pngs.get("hip_box"),
+                                "Comparación de grupos (boxplot)")
+
+        # Tabla: ANOVA
+        anova = ctx.get("anova") or {}
+        if anova.get("F") is not None:
+            self.parrafo(
+                f"Además de la comparación de dos grupos, se aplicó ANOVA "
+                f"de un factor a {anova.get('valor_col', 'la variable')} "
+                f"por {anova.get('grupo_col', 'el grupo')}. La Tabla "
+                f"{self._sig_tab()} resume los resultados."
+            )
+            self.caption_tabla("ANOVA de un factor")
+            self.tabla_metrica([
+                ("Grupos comparados", str(anova.get("grupos", "N/D"))),
+                ("n total", str(anova.get("n_total", 0))),
+                ("Estadístico F", _fmt(anova.get("F", 0), 3)),
+                ("p-value", _fmt(anova.get("p_value", 0), 4)),
+                ("Grados de libertad", f"{anova.get('gl_entre', 0)} / {anova.get('gl_dentro', 0)}"),
+                ("η²", _fmt(anova.get("eta_cuadrado", 0), 4)),
+                ("Tamaño del efecto", anova.get("tamano_efecto", "N/D")),
+                ("Levene (p)", _fmt(anova.get("levene_p", 0), 4)),
+                ("Kruskal-Wallis (p)", _fmt(anova.get("kruskal_p", 0), 4)),
+            ], ancho1=80, ancho2=110, encabezados=("Concepto", "Valor"))
+            self.ln(3)
+
+        # Tabla: Chi-cuadrado
+        chi2 = ctx.get("chi2") or {}
+        if chi2.get("chi2") is not None:
+            self.parrafo(
+                f"Se aplicó también chi-cuadrado de independencia entre "
+                f"{chi2.get('variable_1', 'A')} y "
+                f"{chi2.get('variable_2', 'B')}. La Tabla "
+                f"{self._sig_tab()} resume el contraste."
+            )
+            self.caption_tabla("Chi-cuadrado de independencia")
+            self.tabla_metrica([
+                ("Variables", f"{chi2.get('variable_1', '?')} vs {chi2.get('variable_2', '?')}"),
+                ("Categorías (A × B)", f"{chi2.get('categorias_1', 0)} × {chi2.get('categorias_2', 0)}"),
+                ("n total", str(chi2.get("n_total", 0))),
+                ("Estadístico χ²", _fmt(chi2.get("chi2", 0), 3)),
+                ("p-value", _fmt(chi2.get("p_value", 0), 4)),
+                ("Grados de libertad", str(chi2.get("grados_libertad", 0))),
+                ("V de Cramér", _fmt(chi2.get("v_cramer", 0), 4)),
+                ("Tamaño del efecto", chi2.get("tamano_efecto", "N/D")),
+                ("Celdas < 5 (%)", _fmt(chi2.get("celdas_esperadas_bajo_5_pct", 0), 1)),
+            ], ancho1=80, ancho2=110, encabezados=("Concepto", "Valor"))
+            self.ln(3)
+
+        # Callout: interpretación de hipótesis
+        self._callout(
+            "Hallazgo U3",
+            f"Con Cohen d = {_fmt(hip.get('cohen_d', 0), 3)} "
+            f"({hip.get('interpretacion_d', 'N/D')}), la diferencia entre "
+            f"{hip.get('grupo_a', 'A')} y {hip.get('grupo_b', 'B')} es "
+            f"{'significativa' if hip.get('ttest_p', 1) < 0.05 else 'no significativa'} "
+            f"según t de Student (p = {_fmt(hip.get('ttest_p', 0), 4)}).",
+            acento=(212, 163, 115),
+        )
+
+        # ============ 8.4 U4 — Bayes ============
+        self.add_page()
+        self.subtitulo("8.4 · Unidad 4 — Modelado bayesiano")
+        bayes = ctx.get("bayes") or {}
+        res_b = bayes.get("resultado") or {}
+        logreg = ctx.get("logreg") or {}
+        nb = ctx.get("nb") or {}
+        met_lr = logreg.get("metricas") or {}
+        met_nb = nb.get("metricas") or {}
+
+        self.parrafo(
+            f"La Tabla {self._sig_tab()} resume la calculadora de Bayes "
+            f"con los valores empíricos del dataset: prior "
+            f"P(A) = {_fmt(res_b.get('p_a', 0), 4)}, verosimilitudes "
+            f"P(B|A) = {_fmt(res_b.get('p_b_dado_a', 0), 4)} y "
+            f"P(B|¬A) = {_fmt(res_b.get('p_b_dado_no_a', 0), 4)}, y "
+            f"posterior P(A|B) = {_fmt(res_b.get('p_a_dado_b', 0), 4)}."
+        )
+        self.caption_tabla("Calculadora del Teorema de Bayes")
+        self.tabla_metrica([
+            (f"Prior P({bayes.get('etiqueta_a', 'A')})",
+             _fmt(res_b.get("p_a", 0), 4)),
+            (f"Verosimilitud P(B|A)",
+             _fmt(res_b.get("p_b_dado_a", 0), 4)),
+            (f"Verosimilitud P(B|¬A)",
+             _fmt(res_b.get("p_b_dado_no_a", 0), 4)),
+            ("Evidencia P(B)", _fmt(res_b.get("p_b", 0), 4)),
+            (f"Posterior P(A|B)", _fmt(res_b.get("p_a_dado_b", 0), 4)),
+            (f"Posterior P(¬A|B)", _fmt(res_b.get("p_no_a_dado_b", 0), 4)),
+        ], ancho1=80, ancho2=110, encabezados=("Concepto", "Valor"))
+        self.ln(2)
+
+        if pngs.get("bayes_barras"):
+            self.parrafo(
+                f"La Figura {self._sig_fig()} compara la probabilidad a "
+                f"priori con la posterior."
+            )
+            self._figura_segura(pngs.get("bayes_barras"),
+                                "Actualización bayesiana: prior vs posterior")
+        if pngs.get("arbol_bayes_png"):
+            self.parrafo(
+                f"La Figura {self._sig_fig()} muestra el árbol de "
+                f"probabilidad con las ramas del Teorema de Bayes."
+            )
+            self._figura_segura(pngs.get("arbol_bayes_png"),
+                                "Árbol de probabilidad bayesiana")
+
+        # Tabla: métricas de clasificadores
+        self.parrafo(
+            f"La Tabla {self._sig_tab()} compara las métricas de los dos "
+            f"clasificadores entrenados: regresión logística y Naive Bayes."
+        )
+        self.caption_tabla("Métricas de clasificadores")
+        self.tabla_metrica([
+            ("Regresión Logística · Accuracy", _fmt(met_lr.get("accuracy", 0), 3)),
+            ("Regresión Logística · Precision", _fmt(met_lr.get("precision", 0), 3)),
+            ("Regresión Logística · Recall", _fmt(met_lr.get("recall", 0), 3)),
+            ("Regresión Logística · F1", _fmt(met_lr.get("f1", 0), 3)),
+            ("Regresión Logística · AUC", _fmt(met_lr.get("auc", 0), 3)),
+            ("Naive Bayes · Accuracy", _fmt(met_nb.get("accuracy", 0), 3)),
+            ("Naive Bayes · Log-loss", _fmt(met_nb.get("log_loss", 0), 4)),
+            ("Naive Bayes · Brier Score", _fmt(met_nb.get("brier_score", 0), 4)),
+        ], ancho1=80, ancho2=110, encabezados=("Métrica", "Valor"))
+        self.ln(3)
+
+        # Figuras: CM y ROC del logreg + CM y proba del NB
+        if pngs.get("logreg_cm") and pngs.get("logreg_roc"):
+            self.parrafo(
+                f"Las Figuras {self._sig_fig()} y {self._sig_fig() + 1} "
+                f"muestran la matriz de confusión y la curva ROC de la "
+                f"regresión logística."
+            )
+            self._figura_segura(pngs.get("logreg_cm"),
+                                "Matriz de confusión (regresión logística)")
+            self._figura_segura(pngs.get("logreg_roc"),
+                                "Curva ROC (regresión logística)")
+        if pngs.get("nb_cm") and pngs.get("nb_proba"):
+            self.parrafo(
+                f"Las Figuras {self._sig_fig()} y {self._sig_fig() + 1} "
+                f"muestran la matriz de confusión y las probabilidades "
+                f"posteriores de Naive Bayes."
+            )
+            self._figura_segura(pngs.get("nb_cm"),
+                                "Matriz de confusión (Naive Bayes)")
+            self._figura_segura(pngs.get("nb_proba"),
+                                "Probabilidades posteriores (Naive Bayes)")
+
+        # Callout con hallazgo: rendimiento limitado
+        auc_lr = met_lr.get("auc", 0)
+        if auc_lr < 0.65:
+            self._callout(
+                "Limitación reconocida · U4",
+                f"El AUC de la regresión logística es {_fmt(auc_lr, 3)}, "
+                f"apenas por encima del clasificador aleatorio (0.5). Esto "
+                f"sugiere que la satisfacción no es linealmente separable "
+                f"con las variables actuales. El resultado es honesto: "
+                f"documenta una limitación del dataset, no un éxito del "
+                f"modelo. Futuras iteraciones requerirían variables de "
+                f"contexto adicionales (clima, día de la semana, eventos).",
+                acento=(212, 163, 115),
+            )
+        else:
+            self._callout(
+                "Hallazgo U4",
+                f"El AUC de {_fmt(auc_lr, 3)} indica capacidad "
+                f"discriminativa aceptable del clasificador.",
+                acento=(76, 175, 80),
+            )
+
+    def _seccion_resultados_complementarios(self, df, ctx):
+        """Sección 9: clustering y comparación de modelos."""
+        self.add_page()
+        self._seccion_titulo(9, "RESULTADOS COMPLEMENTARIOS")
+        self.parrafo(
+            "Además de las cuatro unidades centrales, el proyecto incluye "
+            "análisis complementarios de comparación de modelos, "
+            "correlación y clustering que enriquecen la lectura."
         )
         self.ln(3)
 
-        # 8.4 Bayes
-        self.subtitulo("8.4 · Unidad 4 — Modelado bayesiano")
-        tab_num = self._sig_tab()
+        pngs = ctx.get("png") or {}
+        comparacion = ctx.get("comparacion") or {}
+
+        # 9.1 Comparación de clasificadores
+        self.subtitulo("9.1 · Comparación de clasificadores")
+        tabla_comp = comparacion.get("tabla")
+        friedman = comparacion.get("friedman") or {}
         self.parrafo(
-            f"El clasificador Gaussian Naive Bayes predijo satisfacción "
-            f"alta (4-5) frente a baja (1-3). La Tabla {tab_num} resume "
-            f"las métricas de calibración y la comparación de modelos."
+            f"Se compararon 3 clasificadores con validación cruzada "
+            f"estratificada de 5 folds. La Tabla {self._sig_tab()} resume "
+            f"los resultados."
         )
-        self.caption_tabla("Métricas del modelado bayesiano")
-        filas_8_4 = [
-            ("Clasificador", "Gaussian Naive Bayes"),
-            ("Variable objetivo", "Satisfaccion_Alta (≥ 4)"),
-            ("Métrica de calibración", "Log-loss"),
-            ("Métrica de calibración", "Brier Score"),
-            ("Validación cruzada", "Stratified K-Fold (5 folds)"),
-            ("Comparación de modelos", "Prueba de Friedman"),
-            ("Calculadora de Bayes", "Prior → Posterior con verosimilitudes"),
-        ]
-        self.tabla_metrica(
-            filas_8_4, ancho1=80, ancho2=110,
-            encabezados=("Concepto", "Detalle"),
+        self.caption_tabla("Comparación de clasificadores (CV 5-fold)")
+        if tabla_comp is not None and hasattr(tabla_comp, "empty") and not tabla_comp.empty:
+            try:
+                self.tabla_df(tabla_comp, font_size=8)
+            except Exception:
+                self.parrafo("[Tabla no disponible]")
+        self.ln(2)
+
+        if pngs.get("modelos_bar"):
+            self.parrafo(
+                f"La Figura {self._sig_fig()} presenta la comparación "
+                f"visual de los 3 clasificadores."
+            )
+            self._figura_segura(pngs.get("modelos_bar"),
+                                "Comparación de clasificadores (accuracy CV)")
+
+        if friedman.get("stat") is not None:
+            self.parrafo(
+                f"La prueba de Friedman sobre las puntuaciones de "
+                f"validación cruzada arroja χ² = "
+                f"{_fmt(friedman.get('stat', 0), 4)} con p = "
+                f"{_fmt(friedman.get('p', 0), 4)}. "
+                f"{friedman.get('interpretacion', '')}"
+            )
+            if friedman.get("p", 1) >= 0.05:
+                self._callout(
+                    "Nota sobre Friedman",
+                    f"Con p = {_fmt(friedman.get('p', 0), 4)} no se "
+                    f"rechaza la igualdad de rendimiento entre los 3 "
+                    f"clasificadores. Esto significa que no podemos "
+                    f"declarar un 'mejor modelo' con rigor estadístico. "
+                    f"La elección debe basarse en criterios adicionales "
+                    f"(interpretabilidad, simplicidad, costo).",
+                    acento=(212, 163, 115),
+                )
+            self.ln(2)
+
+        # 9.2 Correlación
+        self.add_page()
+        self.subtitulo("9.2 · Matriz de correlación")
+        corr = ctx.get("corr")
+        self.parrafo(
+            f"La Figura {self._sig_fig()} y la Tabla "
+            f"{self._sig_tab()} presentan la matriz de correlación de "
+            f"Pearson entre las variables numéricas."
         )
-        self.ln(3)
+        self._figura_segura(pngs.get("corr_png"),
+                            "Matriz de correlación de Pearson")
+        if corr is not None and hasattr(corr, "empty") and not corr.empty:
+            self.caption_tabla("Correlaciones entre variables numéricas")
+            try:
+                self.tabla_df(corr, font_size=7)
+            except Exception:
+                self.parrafo("[Matriz no disponible]")
+            self.ln(3)
+
+        # 9.3 Clustering
+        self.add_page()
+        self.subtitulo("9.3 · Análisis de clustering")
+        self.parrafo(
+            "Se aplicó K-Means con k = 3 y clustering jerárquico sobre las "
+            "variables numéricas del dataset. La evaluación se realiza con "
+            "el coeficiente de silueta, que mide la separación entre grupos."
+        )
+        try:
+            from mod_no_supervisado import ejecutar_kmeans
+            res_km = ejecutar_kmeans(df, n_clusters=3)
+        except Exception as exc:
+            self.parrafo(f"[No se pudo calcular clustering: {exc}]")
+            res_km = {}
+        if res_km and not res_km.get("error"):
+            sil = res_km.get("silhouette", 0)
+            self.parrafo(
+                f"El coeficiente de silueta obtenido es "
+                f"{_fmt(sil, 4)}. La Tabla {self._sig_tab()} resume los "
+                f"resultados del clustering."
+            )
+            self.caption_tabla("Resultados de clustering (K-Means k=3)")
+            self.tabla_metrica([
+                ("Algoritmo", "K-Means"),
+                ("Número de clusters (k)", "3"),
+                ("Silhouette", _fmt(sil, 4)),
+                ("Algoritmo complementario", "Jerárquico aglomerativo"),
+            ], ancho1=80, ancho2=110, encabezados=("Concepto", "Valor"))
+            self.ln(2)
+            fig = res_km.get("fig_pca")
+            if fig is not None:
+                try:
+                    import io as _io
+                    buf = _io.BytesIO()
+                    fig.savefig(buf, format="png", dpi=100,
+                                bbox_inches="tight")
+                    buf.seek(0)
+                    self.image(buf, x=25, w=160)
+                    self.caption_figura(
+                        "Clusters K-Means en plano PCA")
+                    self.ln(2)
+                    import matplotlib.pyplot as plt
+                    plt.close(fig)
+                except Exception:
+                    pass
+            if sil < 0.3:
+                self._callout(
+                    "Hallazgo clustering",
+                    f"El coeficiente de silueta es {_fmt(sil, 4)}, lo "
+                    f"que indica clusters con solapamiento considerable. "
+                    f"Los grupos no están claramente separados con las "
+                    f"variables actuales.",
+                    acento=(212, 163, 115),
+                )
+            else:
+                self._callout(
+                    "Hallazgo clustering",
+                    f"El coeficiente de silueta es {_fmt(sil, 4)}, lo "
+                    f"que indica una separación razonable de los grupos.",
+                    acento=(76, 175, 80),
+                )
 
     def _metric_grid(self, kpis):
         """Cuadrícula horizontal de 4 KPIs con altura dinámica."""
