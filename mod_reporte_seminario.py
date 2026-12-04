@@ -1022,13 +1022,54 @@ class ReporteSeminario(ReporteCafeteriaEst):
             "variables numéricas del dataset. La evaluación se realiza con "
             "el coeficiente de silueta, que mide la separación entre grupos."
         )
+        # Cálculo inline de K-Means + PCA + silhouette con sklearn
+        res_km = {}
         try:
-            from mod_no_supervisado import ejecutar_kmeans
-            res_km = ejecutar_kmeans(df, n_clusters=3)
-        except Exception as exc:
-            self.parrafo(f"[No se pudo calcular clustering: {exc}]")
-            res_km = {}
-        if res_km and not res_km.get("error"):
+            import numpy as _np
+            import matplotlib.pyplot as _plt
+            from sklearn.cluster import KMeans
+            from sklearn.preprocessing import StandardScaler
+            from sklearn.decomposition import PCA
+            from sklearn.metrics import silhouette_score
+
+            cols = ["Hora_Llegada", "Tiempo_Espera_Min",
+                    "Tiempo_Servicio_Min", "Consumo_Total_MXN"]
+            cols_presentes = [c for c in cols if c in df.columns]
+            if len(cols_presentes) >= 2:
+                X = df[cols_presentes].dropna().to_numpy(dtype=float)
+                if len(X) >= 10:
+                    scaler = StandardScaler()
+                    X_sc = scaler.fit_transform(X)
+                    km = KMeans(n_clusters=3, random_state=42, n_init=10)
+                    labels = km.fit_predict(X_sc)
+                    sil = float(silhouette_score(X_sc, labels))
+                    pca = PCA(n_components=2, random_state=42)
+                    X_pca = pca.fit_transform(X_sc)
+                    fig, ax = _plt.subplots(figsize=(8, 5))
+                    scatter = ax.scatter(X_pca[:, 0], X_pca[:, 1],
+                                         c=labels, cmap="viridis",
+                                         alpha=0.7, s=30,
+                                         edgecolors="white", linewidths=0.4)
+                    centroids_pca = pca.transform(km.cluster_centers_)
+                    ax.scatter(centroids_pca[:, 0], centroids_pca[:, 1],
+                               marker="X", s=200, c="red",
+                               edgecolors="black", linewidths=1.5,
+                               label="Centroides")
+                    ax.set_xlabel("Componente principal 1")
+                    ax.set_ylabel("Componente principal 2")
+                    ax.set_title("Clusters K-Means en plano PCA (k=3)")
+                    ax.legend()
+                    ax.grid(alpha=0.3)
+                    res_km = {"silhouette": sil, "fig_pca": fig,
+                              "n_clusters": 3, "error": None}
+        except Exception as _exc:
+            res_km = {"error": str(_exc)}
+
+        if res_km.get("error"):
+            self.parrafo(
+                f"[Clustering no disponible: {res_km['error']}]"
+            )
+        else:
             sil = res_km.get("silhouette", 0)
             self.parrafo(
                 f"El coeficiente de silueta obtenido es "
@@ -1040,7 +1081,8 @@ class ReporteSeminario(ReporteCafeteriaEst):
                 ("Algoritmo", "K-Means"),
                 ("Número de clusters (k)", "3"),
                 ("Silhouette", _fmt(sil, 4)),
-                ("Algoritmo complementario", "Jerárquico aglomerativo"),
+                ("Variables usadas",
+                 "Hora, Espera, Servicio, Consumo"),
             ], ancho1=80, ancho2=110, encabezados=("Concepto", "Valor"))
             self.ln(2)
             fig = res_km.get("fig_pca")
@@ -1055,8 +1097,7 @@ class ReporteSeminario(ReporteCafeteriaEst):
                     self.caption_figura(
                         "Clusters K-Means en plano PCA")
                     self.ln(2)
-                    import matplotlib.pyplot as plt
-                    plt.close(fig)
+                    _plt.close(fig)
                 except Exception:
                     pass
             if sil < 0.3:
