@@ -147,9 +147,25 @@ def auditar():
 
     # Verificar secciones
     secciones_esperadas = [
-        "TÍTULO", "OBJETIVOS", "JUSTIFICACIÓN", "METAS",
-        "INTRODUCCIÓN", "METODOLOGÍA", "ESQUEMA GENERAL DEL PROYECTO",
-        "RESULTADOS", "ANÁLISIS DE RESULTADOS", "CONCLUSIONES",
+        "RESUMEN EJECUTIVO",
+        "CÓMO LEER ESTE REPORTE",
+        "TÍTULO",
+        "OBJETIVOS",
+        "JUSTIFICACIÓN",
+        "METAS",
+        "INTRODUCCIÓN",
+        "METODOLOGÍA",
+        "ESQUEMA GENERAL DEL PROYECTO",
+        "RESULTADOS",
+        "RESULTADOS COMPLEMENTARIOS",
+        "ANÁLISIS DE RESULTADOS",
+        "LECTURA VARIABLE POR VARIABLE",
+        "TÉCNICAS NO APLICADAS Y SU JUSTIFICACIÓN",
+        "CONSIDERACIONES ÉTICAS",
+        "CONCLUSIONES",
+        "ANEXO A. REPRODUCIBILIDAD",
+        "ANEXO B. GLOSARIO",
+        "ANEXO C. MUESTRA DE TICKETS",
         "REFERENCIAS BIBLIOGRÁFICAS",
     ]
     print("Secciones obligatorias:")
