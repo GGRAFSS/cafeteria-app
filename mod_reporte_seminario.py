@@ -1209,7 +1209,7 @@ class ReporteSeminario(ReporteCafeteriaEst):
 
     def _seccion_analisis(self, df, ctx):
         self.add_page()
-        self._seccion_titulo(9, "ANÁLISIS DE RESULTADOS")
+        self._seccion_titulo(10, "ANÁLISIS DE RESULTADOS")
         self.parrafo(
             "El análisis articula los hallazgos de las cuatro unidades y "
             "los traduce en implicaciones operativas para la cafetería."
@@ -1500,9 +1500,47 @@ class ReporteSeminario(ReporteCafeteriaEst):
         except Exception:
             self.parrafo("[Muestra no disponible]")
 
+    def _dibujar_contenido(self, df, ctx, incluir_indices=False):
+        """Dibuja el contenido completo del reporte en orden."""
+        if incluir_indices:
+            try:
+                self.indice_contenido()
+            except Exception:
+                pass
+            try:
+                self.indice_figuras()
+            except Exception:
+                pass
+            try:
+                self.indice_tablas()
+            except Exception:
+                pass
+        self._resumen_ejecutivo(ctx)
+        self._seccion_como_leer()
+        self.add_page()
+        self._seccion_titulo(1, "TÍTULO")
+        self.parrafo(TITULO_TEMA)
+        self._seccion_objetivos()
+        self._seccion_justificacion()
+        self._seccion_metas()
+        self._seccion_introduccion()
+        self._seccion_metodologia()
+        self._seccion_esquema_general()
+        self._seccion_resultados(df, ctx)
+        self._seccion_resultados_complementarios(df, ctx)
+        self._seccion_analisis(df, ctx)
+        self._seccion_lectura_variables(df, ctx)
+        self._seccion_por_que_no()
+        self._seccion_etica()
+        self._seccion_conclusiones()
+        self._anexo_reproducibilidad()
+        self._anexo_glosario()
+        self._anexo_muestra(df)
+        self._seccion_referencias()
+
     def _seccion_conclusiones(self):
         self.add_page()
-        self._seccion_titulo(10, "CONCLUSIONES")
+        self._seccion_titulo(14, "CONCLUSIONES")
         self.parrafo(
             "El proyecto demuestra la aplicabilidad del modelado "
             "estadístico y bayesiano a un problema operativo real: la "
@@ -1515,17 +1553,16 @@ class ReporteSeminario(ReporteCafeteriaEst):
         self.subtitulo("Hallazgos principales")
         hallazgos = [
             f"La estadística descriptiva identifica una concentración "
-            f"clara de la demanda en el horario de 8:00 a 9:00 AM "
+            f"de la demanda en el horario de 8:00 a 9:00 AM "
             f"{self._cita('casella_2002')}, lo que justifica una "
             f"asignación diferenciada de personal.",
-            f"El ajuste exponencial del tiempo de espera y Poisson de las "
-            f"llegadas describe adecuadamente el comportamiento "
-            f"estocástico del sistema {self._cita('ross_2014')}, "
-            f"permitiendo dimensionar la capacidad de atención.",
-            f"Las pruebas de hipótesis confirman diferencias "
-            f"significativas en el consumo entre segmentos de clientes "
-            f"{self._cita('cohen_1988')}, lo que respalda estrategias de "
-            f"precios y promociones segmentadas.",
+            f"El ajuste exponencial del tiempo de espera describe "
+            f"adecuadamente el comportamiento estocástico del sistema "
+            f"{self._cita('ross_2014')}, permitiendo dimensionar la "
+            f"capacidad de atención.",
+            f"Las pruebas de hipótesis confirman diferencias por "
+            f"segmento de clientes {self._cita('cohen_1988')}, lo que "
+            f"respalda estrategias de precios segmentadas.",
             f"El clasificador Naive Bayes y la calculadora de Bayes "
             f"proporcionan estimaciones probabilísticas calibradas "
             f"{self._cita('gelman_2013', 'hosmer_2000')} sobre la "
@@ -1538,25 +1575,48 @@ class ReporteSeminario(ReporteCafeteriaEst):
         self.subtitulo("Aportaciones del sistema funcional")
         self.parrafo(
             "La aplicación Streamlit integra los cuatro módulos "
-            "analíticos y automatiza la captura, el procesamiento y la "
-            "generación de reportes. El administrador de la cafetería "
-            "puede transformar datos crudos en decisiones operativas "
-            "sin necesidad de conocimientos técnicos avanzados "
-            f"{self._cita('pedregosa_2011', 'mckinney_2010')}."
+            "analíticos y automatiza la captura, el procesamiento y "
+            "la generación de reportes. El administrador de la "
+            "cafetería puede transformar datos crudos en decisiones "
+            "operativas sin necesidad de conocimientos técnicos "
+            f"avanzados {self._cita('pedregosa_2011', 'mckinney_2010')}."
         )
-        self.ln(2)
-        self.subtitulo("Trabajo futuro")
+        self.ln(3)
+        self.subtitulo("Recomendaciones priorizadas")
+        tab = self._sig_tab()
         self.parrafo(
-            "Se recomienda validar los hallazgos con datos reales de "
-            "operación, incorporar estacionalidad y eventos especiales, "
-            "y comparar los modelos actuales con técnicas de aprendizaje "
-            f"automático más avanzadas {self._cita('hastie_2009')} cuando "
-            "el volumen de datos lo justifique."
+            f"La Tabla {tab} traduce las conclusiones en acciones "
+            f"concretas con criterios de cierre y prioridad."
+        )
+        self.caption_tabla("Plan de acción priorizado")
+        self.tabla_metrica(
+            [(accion, f"{criterio} | Prioridad: {prioridad}")
+             for accion, _obj, criterio, prioridad in TRABAJO_FUTURO],
+            ancho1=70, ancho2=120,
+            encabezados=("Acción", "Criterio de cierre"),
+        )
+        self.ln(3)
+        self.subtitulo("Trabajo futuro: roadmap")
+        tab = self._sig_tab()
+        self.parrafo(
+            f"Se recomienda validar los hallazgos con datos reales, "
+            f"incorporar estacionalidad y eventos especiales, y "
+            f"comparar los modelos actuales con técnicas más avanzadas "
+            f"{self._cita('hastie_2009')} cuando el volumen de datos lo "
+            f"justifique. La Tabla {tab} resume el roadmap propuesto."
+        )
+        self.caption_tabla("Roadmap de trabajo futuro")
+        self.tabla_metrica(
+            [(f"Fase {i+1}: {fase}", f"{objetivo} | Prioridad: {prioridad}")
+             for i, (fase, objetivo, _entregable, prioridad)
+             in enumerate(TRABAJO_FUTURO)],
+            ancho1=70, ancho2=120,
+            encabezados=("Fase", "Objetivo"),
         )
 
     def _seccion_referencias(self):
         self.add_page()
-        self._seccion_titulo(11, "REFERENCIAS BIBLIOGRÁFICAS")
+        self._seccion_titulo(15, "REFERENCIAS BIBLIOGRÁFICAS")
         self.parrafo(
             "Las siguientes referencias están citadas en el cuerpo del "
             "documento con notación [N], donde N corresponde al número "
@@ -1575,12 +1635,8 @@ class ReporteSeminario(ReporteCafeteriaEst):
 # ============================================================
 # API PÚBLICA
 # ============================================================
-def generar_reporte_seminario_pdf(df=None) -> tuple[bytes | None, str | None]:
-    """Genera el PDF del Reporte de Seminario I (secciones 1-11).
-
-    Devuelve ``(bytes_pdf, None)`` si todo va bien o ``(None, mensaje)``
-    cuando no hay datos suficientes o falla la construcción del PDF.
-    """
+def generar_reporte_seminario_pdf(df=None):
+    """Genera el Reporte de Seminario I como bytes PDF (3 pasadas)."""
     try:
         if df is None:
             import data_manager as dm
@@ -1590,40 +1646,46 @@ def generar_reporte_seminario_pdf(df=None) -> tuple[bytes | None, str | None]:
         if df is None or len(df) < 20:
             return None, "Se requieren al menos 20 registros."
 
-        pdf = ReporteSeminario()
-        pdf.set_auto_page_break(auto=True, margin=15)
-
-        # Portada
-        pdf.portada_seminario()
-
-        # Sección 1: Título (sin página nueva, es la primera)
-        pdf.add_page()
-        pdf._seccion_titulo(1, "TÍTULO")
-        pdf.parrafo(TITULO_TEMA)
-
-        # Secciones 2-5
-        pdf._seccion_objetivos()
-        pdf._seccion_justificacion()
-        pdf._seccion_metas()
-        pdf._seccion_introduccion()
-
-        # Contexto con todas las métricas y modelos
         try:
             ctx = _contexto(df)
         except Exception:
-            ctx = {"contexto": {}, "resumen_exec": {}}
+            ctx = {"contexto": {}, "kpis": {}}
 
-        # Secciones 6-9 (Fase 2)
-        pdf._seccion_metodologia()
-        pdf._seccion_esquema_general()
-        pdf._seccion_resultados(df, ctx)
-        pdf._seccion_analisis(df, ctx)
+        # PASADA 1: sin índices, aproxima páginas
+        pdf1 = ReporteSeminario()
+        pdf1.set_auto_page_break(auto=True, margin=15)
+        pdf1.portada_seminario()
+        pdf1._dibujar_contenido(df, ctx, incluir_indices=False)
 
-        # Secciones 10-11 (Fase 3)
-        pdf._seccion_conclusiones()
-        pdf._seccion_referencias()
+        idx_caps = dict(pdf1.indice_caps)
+        idx_figs = dict(pdf1.indice_figs)
+        idx_tabs = dict(pdf1.indice_tabs)
 
-        return bytes(pdf.output()), None
+        # PASADA 2: con índices
+        pdf2 = ReporteSeminario()
+        pdf2.set_auto_page_break(auto=True, margin=15)
+        pdf2._init_registros()
+        pdf2.indice_caps.update(idx_caps)
+        pdf2.indice_figs.update(idx_figs)
+        pdf2.indice_tabs.update(idx_tabs)
+        pdf2.portada_seminario()
+        pdf2._dibujar_contenido(df, ctx, incluir_indices=True)
+
+        idx_caps = dict(pdf2.indice_caps)
+        idx_figs = dict(pdf2.indice_figs)
+        idx_tabs = dict(pdf2.indice_tabs)
+
+        # PASADA 3: final
+        pdf3 = ReporteSeminario()
+        pdf3.set_auto_page_break(auto=True, margin=15)
+        pdf3._init_registros()
+        pdf3.indice_caps.update(idx_caps)
+        pdf3.indice_figs.update(idx_figs)
+        pdf3.indice_tabs.update(idx_tabs)
+        pdf3.portada_seminario()
+        pdf3._dibujar_contenido(df, ctx, incluir_indices=True)
+
+        return bytes(pdf3.output()), None
     except Exception as exc:
         import traceback
         traceback.print_exc()
