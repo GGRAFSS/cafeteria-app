@@ -1270,6 +1270,236 @@ class ReporteSeminario(ReporteCafeteriaEst):
             "generalizarse a la operación de la cafetería."
         )
 
+    def _titulo_sin_numero(self, texto):
+        """Dibuja un título no numerado (front matter y anexos)."""
+        self.set_font(self.FONT, "B", 13)
+        self.set_text_color(62, 39, 35)
+        self.set_x(self.l_margin)
+        self.cell(0, 9, texto, 0, 1, "L")
+        self.set_draw_color(76, 175, 80)
+        self.line(self.get_x(), self.get_y(), self.get_x() + 190,
+                  self.get_y())
+        self.ln(4)
+
+    def _resumen_ejecutivo(self, ctx):
+        """Front matter: resumen ejecutivo con metric grid."""
+        self.add_page()
+        self._titulo_sin_numero("RESUMEN EJECUTIVO")
+        kpis = ctx.get("resumen_exec") or ctx.get("kpis") or {}
+        self.parrafo(
+            "El presente reporte documenta el desarrollo de un sistema "
+            "de análisis estadístico aplicado a una cafetería "
+            "universitaria en el horario matutino (7:00-11:00 AM). Se "
+            "presentan los hallazgos por unidad del temario, junto con "
+            "un conjunto de reflexiones metodológicas y recomendaciones "
+            "operativas."
+        )
+        self.ln(3)
+        self._metric_grid(kpis)
+        self.ln(3)
+        self.parrafo(
+            f"El proyecto se desarrolló sobre {kpis.get('n_total', 0)} "
+            f"registros, con un consumo promedio de "
+            f"{_fmt(kpis.get('consumo_prom', 0), 2, ' MXN')} y una "
+            f"satisfacción promedio de "
+            f"{_fmt(kpis.get('sat_prom', 0), 2, ' / 5')}. Las cuatro "
+            f"unidades del temario se materializaron en análisis "
+            f"descriptivo, distribuciones de probabilidad, pruebas de "
+            f"hipótesis y modelado bayesiano, complementados con "
+            f"clustering, regresión y análisis de correlación."
+        )
+        self.ln(2)
+        self._callout(
+            "Hallazgo principal",
+            "El análisis identifica una concentración de demanda en "
+            "hora pico, comportamiento exponencial en los tiempos de "
+            "espera y diferencias por segmento de cliente. El "
+            "clasificador bayesiano, aunque con rendimiento moderado, "
+            "aporta calibración probabilística útil para decisiones "
+            "operativas.",
+            acento=(76, 175, 80),
+        )
+
+    def _seccion_como_leer(self):
+        """Front matter: guía breve para el lector."""
+        self.add_page()
+        self._titulo_sin_numero("CÓMO LEER ESTE REPORTE")
+        self.parrafo(
+            "Este documento se organiza en quince secciones numeradas "
+            "más tres anexos. Las secciones 1 a 5 presentan el marco "
+            "del proyecto. Las secciones 6 a 9 describen la metodología "
+            "y los resultados por unidad del temario. Las secciones 10 "
+            "a 14 presentan el análisis, las limitaciones, la ética y "
+            "las conclusiones. La sección 15 contiene las referencias. "
+            "Los anexos A, B y C documentan la reproducibilidad, el "
+            "glosario y una muestra verificable del dataset."
+        )
+        self.ln(2)
+        self.parrafo(
+            "Cada figura y cada tabla llevan numeración continua y se "
+            "anuncian en el texto antes de aparecer. Los callouts en "
+            "color crema resumen hallazgos o decisiones de diseño. Las "
+            "tablas de resultados reportan valores reales del dataset "
+            "cargado, no supuestos."
+        )
+
+    def _seccion_lectura_variables(self, df, ctx):
+        """Sección 11: lectura variable por variable."""
+        self.add_page()
+        self._seccion_titulo(11, "LECTURA VARIABLE POR VARIABLE")
+        self.parrafo(
+            "Cada variable del dataset tiene una distribución propia "
+            "que determina el tipo de análisis adecuado. Esta sección "
+            "documenta las decisiones para cada una de las variables "
+            "principales del proyecto."
+        )
+        self.ln(3)
+        variables = [
+            ("Hora_Llegada",
+             "Se distribuye a lo largo del horario matutino con una "
+             "concentración en el intervalo 8:00-9:00. Es una variable "
+             "numérica continua que se usa como predictor en "
+             "clasificación y en la simulación de llegadas por minuto."),
+            ("Tiempo_Espera_Min",
+             "Sigue una distribución asimétrica positiva: muchos "
+             "clientes esperan poco y pocos esperan mucho. La media "
+             "supera a la mediana. El ajuste exponencial es adecuado y "
+             "refleja el comportamiento estocástico de arribos "
+             "aleatorios."),
+            ("Tiempo_Servicio_Min",
+             "Tiende a la normalidad por la suma de múltiples "
+             "micro-tareas independientes. El boxplot detecta outliers "
+             "superiores correspondientes a pedidos grandes."),
+            ("Consumo_Total_MXN",
+             "Presenta cola derecha por tickets altos. La mediana es "
+             "más representativa que la media para describir al "
+             "cliente típico. Es la variable objetivo del análisis de "
+             "regresión."),
+            ("Satisfaccion_1_al_5",
+             "Variable ordinal que se binariza en alta (4-5) vs baja "
+             "(1-3) para el clasificador. La clase alta es mayoritaria, "
+             "lo cual introduce un desbalance que afecta el rendimiento "
+             "de los modelos de clasificación."),
+        ]
+        for var, texto in variables:
+            self.subtitulo(var)
+            self.parrafo(texto)
+            self.ln(2)
+
+    def _seccion_por_que_no(self):
+        """Sección 12: técnicas no aplicadas."""
+        self.add_page()
+        self._seccion_titulo(12, "TÉCNICAS NO APLICADAS Y SU JUSTIFICACIÓN")
+        self.parrafo(
+            "Un proyecto académico sólido no solo aplica técnicas: "
+            "también justifica las que descarta. Las siguientes "
+            "técnicas se evaluaron y no se aplicaron por las razones "
+            "documentadas."
+        )
+        self.ln(3)
+        for tecnica, razon in TECNICAS_NO_APLICADAS:
+            self.subtitulo(tecnica)
+            self.parrafo(razon)
+            self.ln(2)
+
+    def _seccion_etica(self):
+        """Sección 13: consideraciones éticas."""
+        self.add_page()
+        self._seccion_titulo(13, "CONSIDERACIONES ÉTICAS")
+        self.parrafo(
+            "El proyecto trabaja con datos sintéticos y opera sobre "
+            "copias en memoria. Las consideraciones siguientes "
+            "documentan las decisiones éticas del desarrollo."
+        )
+        self.ln(3)
+        for punto in CONSIDERACIONES_ETICAS:
+            self._vineta(punto)
+        self.ln(2)
+
+    def _anexo_reproducibilidad(self):
+        """Anexo A: reproducibilidad del proyecto."""
+        self.add_page()
+        self._titulo_sin_numero("ANEXO A. REPRODUCIBILIDAD")
+        self.parrafo(
+            "El proyecto es reproducible: cualquier persona con acceso "
+            "al repositorio puede regenerar el dataset, ejecutar los "
+            "análisis y descargar los reportes. Los componentes "
+            "principales son:"
+        )
+        self.ln(2)
+        self.tabla_metrica([
+            ("data_manager.py",
+             "Carga y persiste datos en Supabase con respaldo CSV"),
+            ("stats_utils.py",
+             "Estadística descriptiva y detección de outliers"),
+            ("mod_distribuciones.py",
+             "Ajuste de distribuciones y simulaciones"),
+            ("mod_hipotesis.py",
+             "Pruebas de hipótesis y regresión logística"),
+            ("mod_bayes.py",
+             "Calculadora de Bayes y Naive Bayes"),
+            ("mod_reporte_est.py",
+             "Reporte institucional (10 capítulos)"),
+            ("mod_reporte_seminario.py",
+             "Este reporte (15 secciones + 3 anexos)"),
+        ], ancho1=70, ancho2=120,
+           encabezados=("Módulo", "Responsabilidad"))
+        self.ln(3)
+        self.subtitulo("Comandos de reproducción")
+        self.parrafo(
+            "Desde la raíz del proyecto, con el entorno virtual "
+            "activado:"
+        )
+        self.set_font(self.FONT, "", 8)
+        self.set_text_color(93, 64, 55)
+        self.set_x(self.l_margin + 4)
+        self.multi_cell(0, 4,
+            "  streamlit run app.py\n"
+            "  python -m py_compile mod_reporte_seminario.py\n"
+            "  python audit_seminario.py", 0, "L")
+        self.set_text_color(0, 0, 0)
+        self.ln(3)
+
+    def _anexo_glosario(self):
+        """Anexo B: glosario de términos estadísticos."""
+        self.add_page()
+        self._titulo_sin_numero("ANEXO B. GLOSARIO")
+        self.parrafo(
+            "Los términos siguientes aparecen a lo largo del documento "
+            "y se incluyen para facilitar la lectura a personas que se "
+            "acercan por primera vez a la estadística aplicada."
+        )
+        self.ln(3)
+        self.tabla_metrica(GLOSARIO_ESTADISTICO, ancho1=55, ancho2=135,
+                           encabezados=("Término", "Definición"))
+
+    def _anexo_muestra(self, df):
+        """Anexo C: muestra de tickets."""
+        self.add_page()
+        self._titulo_sin_numero("ANEXO C. MUESTRA DE TICKETS")
+        self.parrafo(
+            "La tabla siguiente presenta los primeros 12 tickets del "
+            "conjunto analizado con sus valores reales. La muestra "
+            "permite verificar manualmente la coherencia entre las "
+            "variables y los resultados."
+        )
+        self.ln(2)
+        self.caption_tabla("Muestra de 12 tickets")
+        muestra = df.head(12)
+        try:
+            cols_disp = [c for c in ["ID_Cliente", "Hora_Llegada",
+                                      "Tiempo_Espera_Min",
+                                      "Consumo_Total_MXN",
+                                      "Tipo_Cliente",
+                                      "Satisfaccion_1_al_5"]
+                         if c in muestra.columns]
+            if cols_disp:
+                self.tabla_df(muestra[cols_disp], font_size=7)
+            else:
+                self.parrafo("[Muestra no disponible]")
+        except Exception:
+            self.parrafo("[Muestra no disponible]")
+
     def _seccion_conclusiones(self):
         self.add_page()
         self._seccion_titulo(10, "CONCLUSIONES")
