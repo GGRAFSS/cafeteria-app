@@ -412,6 +412,48 @@ with st.sidebar:
             use_container_width=True,
         )
 
+    # ============================================================
+    # REPORTE SEMINARIO I (Fase 4)
+    # ============================================================
+    st.markdown("### 🎓 Reporte Seminario I")
+    st.caption(
+        "Once secciones obligatorias: título, objetivos, justificación, "
+        "metas, introducción, metodología, esquema general, resultados, "
+        "análisis, conclusiones y referencias citadas."
+    )
+    if st.button(
+        "🎓 Generar Reporte Seminario I",
+        use_container_width=True,
+        key="btn_generar_seminario",
+    ):
+        if df.empty:
+            st.warning("Sin datos. Captura o carga registros primero.")
+        else:
+            with st.spinner("Componiendo el Reporte de Seminario I… (~20 s)"):
+                try:
+                    from mod_reporte_seminario import (
+                        generar_reporte_seminario_pdf,
+                    )
+                    pdf_bytes, err = generar_reporte_seminario_pdf(df)
+                except ImportError as exc:
+                    pdf_bytes, err = None, f"Módulo no disponible: {exc}"
+            if err:
+                st.session_state.pop("pdf_seminario", None)
+                st.error(f"Error: {err}")
+            else:
+                st.session_state["pdf_seminario"] = pdf_bytes
+                st.success("✅ Reporte Seminario I generado.")
+
+    if st.session_state.get("pdf_seminario"):
+        st.download_button(
+            "⬇️ Descargar Reporte Seminario I",
+            data=st.session_state["pdf_seminario"],
+            file_name="Reporte_Seminario_I.pdf",
+            mime="application/pdf",
+            use_container_width=True,
+            key="btn_descargar_seminario",
+        )
+
 # ============================================================
 # BANNER DE ERROR
 # ============================================================
