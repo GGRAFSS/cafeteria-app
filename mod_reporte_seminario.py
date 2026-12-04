@@ -143,6 +143,88 @@ JUSTIFICACION = (
     "decisiones estratégicas."
 )
 
+GLOSARIO_ESTADISTICO = [
+    ("Media", "Promedio aritmético de los valores de una variable."),
+    ("Mediana", "Valor central que divide los datos en dos mitades."),
+    ("Desviación estándar", "Raíz de la varianza; mide dispersión en las unidades de la variable."),
+    ("IQR", "Rango intercuartílico: Q3 − Q1. Base del método de detección de outliers."),
+    ("Outlier", "Observación que cae fuera de [Q1 − 1.5·IQR, Q3 + 1.5·IQR]."),
+    ("Kolmogorov-Smirnov", "Prueba de bondad de ajuste. H0: los datos siguen la distribución propuesta."),
+    ("Shapiro-Wilk", "Prueba de normalidad. H0: los datos provienen de una normal."),
+    ("Levene", "Prueba de homocedasticidad. H0: varianzas iguales entre grupos."),
+    ("t de Student", "Prueba paramétrica para comparar dos medias."),
+    ("Mann-Whitney U", "Prueba no paramétrica para comparar dos distribuciones."),
+    ("ANOVA", "Análisis de varianza para comparar 3+ medias. H0: todas iguales."),
+    ("Chi-cuadrado", "Prueba de independencia entre variables categóricas."),
+    ("Cohen d", "Tamaño del efecto: diferencia de medias estandarizada."),
+    ("η² (eta cuadrado)", "Tamaño del efecto en ANOVA: proporción de varianza explicada."),
+    ("V de Cramér", "Tamaño del efecto en chi-cuadrado: asociación entre categóricas."),
+    ("Regresión logística", "Clasificador lineal que estima probabilidad de una clase."),
+    ("Naive Bayes", "Clasificador probabilístico con independencia condicional."),
+    ("Log-loss", "Pérdida logarítmica; menor es mejor (0 = calibración perfecta)."),
+    ("Brier Score", "Error cuadrático de probabilidades; menor es mejor."),
+    ("AUC-ROC", "Área bajo curva ROC; 0.5 = aleatorio, 1.0 = perfecto."),
+    ("Friedman", "Prueba no paramétrica para comparar 3+ modelos con CV."),
+]
+
+TECNICAS_NO_APLICADAS = [
+    ("Deep Learning (redes neuronales)",
+     "El dataset tiene 200-500 registros tabulares. Una red neuronal "
+     "requiere miles de muestras para no sobreajustar. Los modelos "
+     "clásicos (logística, árbol, Naive Bayes) generalizan mejor con este N."),
+    ("ARIMA / series de tiempo",
+     "Los datos no son una serie temporal continua: cada registro es un "
+     "evento independiente. No hay autocorrelación temporal que modelar."),
+    ("GANs / modelos generativos",
+     "No se busca generar datos sintéticos realistas, sino analizar los "
+     "existentes. Añadir un GAN introduciría complejidad sin beneficio "
+     "analítico."),
+    ("Reinforcement Learning",
+     "No hay un agente que tome acciones secuenciales en un entorno. El "
+     "problema es de análisis batch, no de control."),
+    ("Análisis factorial confirmatorio",
+     "No hay un modelo teórico previo que validar con ecuaciones "
+     "estructurales. El análisis es exploratorio."),
+]
+
+CONSIDERACIONES_ETICAS = [
+    "El dataset es sintético y se construyó con distribuciones "
+    "documentadas. No contiene información personal real de clientes ni "
+    "empleados.",
+    "Los datos se almacenan en Supabase con credenciales privadas. El "
+    "acceso está restringido a los autores del proyecto.",
+    "Los resultados no deben usarse para tomar decisiones de precios, "
+    "contratación o asignación de personal sin validación con datos "
+    "operativos reales.",
+    "El modelo de clasificación puede heredar sesgos de la simulación. "
+    "Cualquier despliegue real debe incluir auditoría de equidad.",
+    "La generación de reportes no modifica la base de datos: opera sobre "
+    "copias en memoria.",
+]
+
+TRABAJO_FUTURO = [
+    ("Validar con datos reales",
+     "Recolectar datos operativos durante 3 meses",
+     "Datos reales + análisis comparativo",
+     "Alta"),
+    ("Ampliar tamaño muestral",
+     "Alcanzar 1,000+ registros para habilitar ensembles",
+     "Dataset ampliado + modelos más complejos",
+     "Media"),
+    ("Incorporar variables de contexto",
+     "Añadir clima, día de la semana, eventos especiales",
+     "Modelo enriquecido + análisis de sensibilidad",
+     "Media"),
+    ("Automatizar el pipeline",
+     "Programar generación mensual de reportes",
+     "DAG en Airflow o cron + versionado",
+     "Media"),
+    ("Despliegue en producción",
+     "API REST o dashboard en vivo",
+     "Endpoint documentado + dashboard",
+     "Baja"),
+]
+
 REFERENCIAS = {
     "mitchell_1997": {
         "orden": 1,
@@ -582,6 +664,84 @@ class ReporteSeminario(ReporteCafeteriaEst):
             encabezados=("Concepto", "Detalle"),
         )
         self.ln(3)
+
+    def _metric_grid(self, kpis):
+        """Cuadrícula horizontal de 4 KPIs con altura dinámica."""
+        ancho_util = self.w - self.l_margin - self.r_margin
+        ancho_col = ancho_util / 4
+        alto = 22
+
+        if self.get_y() + alto + 4 > self.h - self.b_margin:
+            self.add_page()
+
+        y_inicial = self.get_y()
+        celdas = [
+            (str(kpis.get("n_total", 0)), "tickets"),
+            (_fmt(kpis.get("consumo_prom", 0), 2), "MXN prom."),
+            (_fmt(kpis.get("espera_prom", 0), 2), "min espera"),
+            (_fmt(kpis.get("sat_prom", 0), 2), "satisf. /5"),
+        ]
+        for i, (valor, etiqueta) in enumerate(celdas):
+            x = self.l_margin + i * ancho_col
+            self.set_fill_color(255, 253, 249)
+            self.set_draw_color(234, 216, 194)
+            self.rect(x, y_inicial, ancho_col, alto, style="DF")
+            self.set_xy(x, y_inicial + 4)
+            self.set_font(self.FONT, "B", 14)
+            self.set_text_color(62, 39, 35)
+            self.cell(ancho_col, 8, valor, 0, 0, "C")
+            self.set_xy(x, y_inicial + 14)
+            self.set_font(self.FONT, "", 7)
+            self.set_text_color(122, 98, 88)
+            self.cell(ancho_col, 4, etiqueta, 0, 0, "C")
+        self.set_y(y_inicial + alto + 4)
+        self.set_text_color(0, 0, 0)
+
+    def _callout(self, titulo, cuerpo, acento=(76, 175, 80)):
+        """Caja de decisión/hallazgo con altura dinámica y barra de acento."""
+        ancho_util = self.w - self.l_margin - self.r_margin
+        ancho_texto = ancho_util - 16
+
+        self.set_font(self.FONT, "", 8)
+        try:
+            lineas = self.multi_cell(ancho_texto, 4, cuerpo, split_only=True)
+            h_cuerpo = len(lineas) * 4 + 2
+        except Exception:
+            h_cuerpo = 20
+        alto_total = 5 + h_cuerpo + 8
+
+        if self.get_y() + alto_total + 4 > self.h - self.b_margin:
+            self.add_page()
+
+        y_inicio = self.get_y()
+        self.set_fill_color(*acento)
+        self.rect(self.l_margin, y_inicio, 3, alto_total, style="F")
+        self.set_fill_color(243, 230, 214)
+        self.set_draw_color(234, 216, 194)
+        self.rect(self.l_margin + 3, y_inicio, ancho_util - 3, alto_total,
+                  style="DF")
+        self.set_xy(self.l_margin + 8, y_inicio + 3)
+        self.set_font(self.FONT, "B", 9)
+        self.set_text_color(62, 39, 35)
+        self.cell(0, 5, titulo, 0, 1, "L")
+        self.set_x(self.l_margin + 8)
+        self.set_font(self.FONT, "", 8)
+        self.set_text_color(43, 27, 23)
+        self.multi_cell(ancho_texto, 4, cuerpo, 0, "L")
+        self.set_y(y_inicio + alto_total + 4)
+        self.set_text_color(0, 0, 0)
+
+    def _figura_segura(self, png_bytes, caption):
+        """Inserta un PNG con caption; silencioso si png_bytes es None."""
+        if not png_bytes:
+            return
+        try:
+            import io as _io
+            self.image(_io.BytesIO(png_bytes), x=25, w=160)
+            self.caption_figura(caption)
+            self.ln(2)
+        except Exception:
+            pass
 
     def _cita(self, *claves):
         """Devuelve '[N]' o '[N, M]' para las claves dadas.
