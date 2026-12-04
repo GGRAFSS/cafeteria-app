@@ -686,8 +686,9 @@ class ReporteSeminario(ReporteCafeteriaEst):
             f"precios y promociones segmentadas.",
             f"El clasificador Naive Bayes y la calculadora de Bayes "
             f"proporcionan estimaciones probabilísticas calibradas "
-            f"{self._cita('gelman_2013')} sobre la satisfacción del "
-            f"cliente y la probabilidad de acudir en hora pico.",
+            f"{self._cita('gelman_2013', 'hosmer_2000')} sobre la "
+            f"satisfacción del cliente y la probabilidad de acudir en "
+            f"hora pico.",
         ]
         for hallazgo in hallazgos:
             self._vineta(hallazgo)
