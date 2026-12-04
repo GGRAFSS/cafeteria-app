@@ -21,3 +21,6 @@ _verify_*.py
 _previz_*.py
 _prev_*.png
 _out_*.txt
+# Artefactos de test
+Seminario_*_test.pdf
+
