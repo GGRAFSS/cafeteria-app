@@ -360,61 +360,107 @@ class ReporteSeminario(ReporteCafeteriaEst):
         # _init_registros(). No dupliques.
 
     def portada_seminario(self):
-        """Sobreescribe portada_institucional para poner los datos
-        de Seminario I."""
+        """Portada del Reporte de Seminario I con Fondo_Portada.png como base."""
         self._saltar_header_footer(True)
         self.add_page()
 
-        # Logos (reutiliza _get_asset_path)
-        logo_tec = _get_asset_path("logo_tecnm_virtual.png")
-        logo_ia = _get_asset_path("logo_maestria_ia.png")
-        if logo_tec:
-            self.image(logo_tec, x=92, y=18, w=26)
-        if logo_ia:
-            self.image(logo_ia, x=91, y=240, w=28)
+        # ============================================================
+        # Capa 1 — Fondo (aspect-fit, sin deformar)
+        # ============================================================
+        fondo_path = _get_asset_path("Fondo_Portada.png")
+        if fondo_path:
+            ratio = 1284 / 1754  # ≈ 0.732
+            page_w, page_h = 215.9, 279.4
+            if page_w / page_h > ratio:
+                h = page_h
+                w = h * ratio
+                x = (page_w - w) / 2
+                y = 0
+            else:
+                w = page_w
+                h = w / ratio
+                x = 0
+                y = (page_h - h) / 2
+            self.image(fondo_path, x=x, y=y, w=w, h=h)
 
-        self.set_y(68)
-        self.set_font(self.FONT, "B", 13)
-        self.set_text_color(62, 39, 35)
-        self.cell(0, 8, "INSTITUTO TECNOLÓGICO DE TIJUANA", 0, 1, "C")
-        self.set_font(self.FONT, "", 11)
-        self.cell(0, 6, PROGRAMA, 0, 1, "C")
-        self.ln(6)
+        # ============================================================
+        # Capa 2 — Bloque institucional (arriba)
+        # ============================================================
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "B", 16)
+        self.set_xy(0, 24)
+        self.cell(215.9, 8, "INSTITUTO TECNOLÓGICO DE TIJUANA", align="C")
 
-        self.set_draw_color(212, 163, 115)
-        self.line(60, self.get_y(), 150, self.get_y())
-        self.ln(10)
-
-        self.set_font(self.FONT, "B", 15)
-        self.set_text_color(0, 0, 0)
-        self.multi_cell(0, 8, "Reporte de Seminario I", 0, "C")
-        self.ln(4)
-        self.set_font(self.FONT, "I", 11)
-        self.multi_cell(0, 6, TITULO_TEMA, 0, "C")
-        self.ln(8)
-
-        self.set_draw_color(212, 163, 115)
-        self.line(60, self.get_y(), 150, self.get_y())
-        self.ln(14)
-
-        self.set_font(self.FONT, "", 11)
-        self.set_text_color(0, 0, 0)
-        self.cell(0, 6, "Autor:", 0, 1, "C")
         self.set_font(self.FONT, "B", 11)
-        self.cell(0, 6, AUTOR, 0, 1, "C")
-        self.set_font(self.FONT, "", 10)
-        self.cell(0, 5, EMAIL, 0, 1, "C")
-        self.ln(8)
+        self.set_xy(0, 34)
+        self.cell(215.9, 6, PROGRAMA, align="C")
+
+        # Logos laterales (silencioso si falta el asset)
+        logo_tec = _get_asset_path("logo_tecnm_virtual.png")
+        if logo_tec:
+            self.image(logo_tec, x=30, y=50, w=28)
+        logo_ia = _get_asset_path("logo_maestria_ia.png")
+        if logo_ia:
+            self.image(logo_ia, x=155, y=50, w=24)
+
+        # Divisor dorado vertical
+        self.set_fill_color(181, 148, 91)
+        self.rect(107.5, 50, 1, 24, style="F")
+
+        # ============================================================
+        # Capa 3 — Contenido (centro-abajo)
+        # ============================================================
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "B", 20)
+        self.set_xy(0, 110)
+        self.multi_cell(
+            215.9, 9,
+            "Modelado Estocástico y Análisis Exploratorio para la\n"
+            "Optimización de Filas en una\n"
+            "Cafetería Universitaria",
+            align="C",
+        )
+
+        self.set_text_color(181, 148, 91)
+        self.set_font(self.FONT, "B", 11)
+        self.set_xy(0, 158)
+        self.cell(215.9, 6, "REPORTE DE SEMINARIO I", align="C")
+
+        # Línea dorada horizontal (60 mm centrada)
+        self.set_draw_color(181, 148, 91)
+        self.set_line_width(0.8)
+        x_ini = (215.9 - 60) / 2
+        self.line(x_ini, 165, x_ini + 60, 165)
+
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "", 9)
+        self.set_xy(0, 185)
+        self.cell(215.9, 5, "PRESENTA", align="C")
+
+        self.set_font(self.FONT, "B", 14)
+        self.set_xy(0, 192)
+        self.cell(215.9, 7, AUTOR, align="C")
+
+        self.set_text_color(85, 85, 85)
+        self.set_font(self.FONT, "I", 9)
+        self.set_xy(0, 201)
+        self.cell(215.9, 5, EMAIL, align="C")
+
+        self.set_text_color(11, 44, 93)
+        self.set_font(self.FONT, "", 9)
+        self.set_xy(0, 220)
+        self.cell(215.9, 5, "DOCENTE", align="C")
+
+        self.set_font(self.FONT, "B", 12)
+        self.set_xy(0, 227)
+        self.cell(215.9, 6, PROFESOR, align="C")
 
         self.set_font(self.FONT, "", 10)
-        self.cell(0, 6, f"Docente: {PROFESOR}", 0, 1, "C")
-        self.cell(0, 6, f"Materia: {MATERIA}", 0, 1, "C")
-        self.cell(0, 6, INSTITUCION, 0, 1, "C")
-        self.ln(8)
-
-        self.set_font(self.FONT, "I", 10)
-        self.cell(0, 6, "Tijuana, Baja California", 0, 1, "C")
-        self.cell(0, 6, f"Noviembre {datetime.now().year}", 0, 1, "C")
+        self.set_text_color(11, 44, 93)
+        self.set_xy(40, 258)
+        self.cell(80, 5, "Tijuana, Baja California", align="L")
+        self.set_xy(95, 258)
+        self.cell(80, 5, f"Diciembre {datetime.now().year}", align="R")
 
         self._saltar_header_footer(False)
 
