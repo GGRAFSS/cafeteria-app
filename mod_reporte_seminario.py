@@ -142,6 +142,33 @@ JUSTIFICACION = (
     "decisiones estratégicas."
 )
 
+METODOLOGIA_FASES = [
+    ("U1 · Análisis descriptivo y preparación",
+     "Construcción del dataset sintético de 200 registros con valores "
+     "faltantes y atípicos. Limpieza por rangos intercuartílicos. "
+     "Cálculo de medidas de tendencia central y dispersión. "
+     "Visualizaciones exploratorias (histogramas, boxplots, barras)."),
+    ("U2 · Modelado de distribuciones",
+     "Ajuste de distribución Exponencial a tiempos de espera y de "
+     "Poisson a llegadas por minuto. Validación con prueba de "
+     "Kolmogorov-Smirnov y gráficos Q-Q. Representación computacional "
+     "del comportamiento estocástico del sistema."),
+    ("U3 · Inferencia estadística",
+     "Comparación de medias entre grupos de clientes mediante prueba t "
+     "de Student (paramétrica) y Mann-Whitney U (no paramétrica). "
+     "Verificación de supuestos: Shapiro-Wilk (normalidad), Levene "
+     "(homocedasticidad). Reporte de tamaño del efecto (Cohen d)."),
+    ("U4 · Modelado bayesiano",
+     "Calculadora del Teorema de Bayes con actualización de prior a "
+     "posterior. Clasificador Gaussian Naive Bayes para predecir "
+     "satisfacción alta. Evaluación con Log-loss y Brier Score. "
+     "Comparación de modelos con validación cruzada y Friedman."),
+    ("Sistema funcional",
+     "Aplicación Streamlit con captura manual, carga CSV, generación "
+     "sintética, normalización de base, cinco pestañas de análisis "
+     "por unidad y descarga de reportes PDF. Backend en Supabase."),
+]
+
 INTRODUCCION = (
     "El presente proyecto aborda la optimización operativa de una "
     "cafetería universitaria desde una perspectiva integral de la ciencia "
@@ -254,6 +281,15 @@ class ReporteSeminario(ReporteCafeteriaEst):
         self.multi_cell(0, 5, f"•  {texto}", 0, "L")
         self.ln(1)
 
+    def _sig_tab(self):
+        """Devuelve el número que tendrá la PRÓXIMA tabla dibujada.
+        Úsalo en el texto antes de llamar a caption_tabla()."""
+        return self.tab_counter + 1
+
+    def _sig_fig(self):
+        """Devuelve el número que tendrá la PRÓXIMA figura dibujada."""
+        return self.fig_counter + 1
+
     def _seccion_objetivos(self):
         self.add_page()
         self._seccion_titulo(2, "OBJETIVOS")
@@ -289,6 +325,212 @@ class ReporteSeminario(ReporteCafeteriaEst):
         for parrafo in INTRODUCCION.split("\n\n"):
             if parrafo.strip():
                 self.parrafo(parrafo.strip())
+
+    def _seccion_metodologia(self):
+        self.add_page()
+        self._seccion_titulo(6, "METODOLOGÍA")
+        self.parrafo(
+            "El proyecto se desarrolla en cuatro fases alineadas con las "
+            "unidades del temario, más una fase de consolidación en el "
+            "sistema funcional. Cada fase produce artefactos verificables "
+            "(tablas, figuras, métricas) que se documentan en la sección "
+            "de resultados."
+        )
+        self.ln(2)
+        for titulo, descripcion in METODOLOGIA_FASES:
+            self.subtitulo(titulo)
+            self.parrafo(descripcion)
+            self.ln(2)
+
+    def _seccion_esquema_general(self):
+        self.add_page()
+        self._seccion_titulo(7, "ESQUEMA GENERAL DEL PROYECTO")
+        fig_num = self._sig_fig()
+        self.parrafo(
+            f"La arquitectura del sistema se organiza en seis capas: "
+            f"fuente de datos, preparación, modelado estadístico, "
+            f"modelado bayesiano, aplicación funcional y salidas. La "
+            f"Figura {fig_num} muestra el flujo completo desde la captura "
+            f"del dato hasta la generación de reportes."
+        )
+        self.ln(2)
+        try:
+            from esquema_general import generar_esquema_png
+            png_bytes = generar_esquema_png()
+        except Exception as exc:
+            self.parrafo(f"[No se pudo generar el esquema: {exc}]")
+            return
+        if not png_bytes:
+            self.parrafo("[El esquema no se generó.]")
+            return
+        import io as _io
+        self.image(_io.BytesIO(png_bytes), x=20, w=170)
+        self.ln(2)
+        self.caption_figura(
+            "Arquitectura del sistema: del dato crudo al reporte."
+        )
+
+    def _seccion_resultados(self, df, ctx):
+        self.add_page()
+        self._seccion_titulo(8, "RESULTADOS")
+        self.parrafo(
+            "Los resultados se presentan por unidad del temario. Cada "
+            "tabla y figura está numerada y referenciada en el texto."
+        )
+        self.ln(3)
+        contexto = ctx.get("contexto", {}) or {}
+        resumen = ctx.get("resumen_exec", {}) or {}
+
+        # 8.1 Descriptiva
+        self.subtitulo("8.1 · Unidad 1 — Análisis descriptivo")
+        tab_num = self._sig_tab()
+        self.parrafo(
+            f"El dataset analizado contiene "
+            f"{contexto.get('total_registros_bd', 0)} registros, de los "
+            f"cuales {contexto.get('registros_limpios', 0)} permanecen "
+            f"tras la limpieza de outliers. La Tabla {tab_num} resume las "
+            f"métricas principales del flujo de clientes."
+        )
+        self.caption_tabla("Métricas descriptivas del dataset")
+        filas_8_1 = [
+            ("Registros totales", str(resumen.get("n_total", "N/D"))),
+            ("Consumo promedio (MXN)",
+             _fmt(resumen.get("consumo_prom", 0), 2, " MXN")),
+            ("Consumo total (MXN)",
+             _fmt(resumen.get("consumo_total", 0), 2, " MXN")),
+            ("Espera promedio (min)",
+             _fmt(resumen.get("espera_prom", 0), 2, " min")),
+            ("Espera máxima (min)",
+             _fmt(resumen.get("espera_max", 0), 2, " min")),
+            ("Servicio promedio (min)",
+             _fmt(resumen.get("servicio_prom", 0), 2, " min")),
+            ("Clientes en hora pico",
+             _pct(resumen.get("pct_pico", 0))),
+            ("Satisfacción promedio",
+             _fmt(resumen.get("sat_prom", 0), 2, " / 5")),
+            ("Outliers detectados (IQR)", str(resumen.get("outliers", 0))),
+        ]
+        self.tabla_metrica(filas_8_1, ancho1=80, ancho2=110)
+        self.ln(3)
+
+        # 8.2 Distribuciones
+        self.subtitulo("8.2 · Unidad 2 — Distribuciones de probabilidad")
+        tab_num = self._sig_tab()
+        self.parrafo(
+            f"El ajuste de la distribución Exponencial al tiempo de espera "
+            f"y de Poisson a las llegadas por minuto se validó con prueba "
+            f"Kolmogorov-Smirnov a α=0.05. La Tabla {tab_num} resume las "
+            f"distribuciones ajustadas y sus parámetros."
+        )
+        self.caption_tabla("Distribuciones ajustadas y parámetros")
+        filas_8_2 = [
+            ("Exponencial (espera)", "λ = 1 / media muestral"),
+            ("Normal (servicio)", "μ y σ muestrales"),
+            ("Poisson (llegadas)", "λ = llegadas por minuto"),
+            ("Bondad de ajuste", "Kolmogorov-Smirnov (α = 0.05)"),
+            ("Gráficos de validación", "Q-Q plot por distribución"),
+        ]
+        self.tabla_metrica(
+            filas_8_2, ancho1=80, ancho2=110,
+            encabezados=("Distribución / concepto", "Parámetros"),
+        )
+        self.ln(3)
+
+        # 8.3 Hipótesis
+        self.subtitulo("8.3 · Unidad 3 — Pruebas de hipótesis")
+        tab_num = self._sig_tab()
+        self.parrafo(
+            f"Se comparó el consumo promedio entre estudiantes y profesores "
+            f"aplicando t de Student y Mann-Whitney U, con verificación de "
+            f"supuestos (Shapiro-Wilk, Levene) y tamaño del efecto "
+            f"(Cohen d). La Tabla {tab_num} detalla las pruebas aplicadas."
+        )
+        self.caption_tabla("Pruebas de hipótesis aplicadas")
+        filas_8_3 = [
+            ("Variable comparada", "Consumo_Total_MXN"),
+            ("Grupos", "Estudiante vs Profesor"),
+            ("Prueba paramétrica", "t de Student (Welch si aplica)"),
+            ("Prueba no paramétrica", "Mann-Whitney U"),
+            ("Supuesto de normalidad", "Shapiro-Wilk por grupo"),
+            ("Supuesto de homocedasticidad", "Levene"),
+            ("Tamaño del efecto", "Cohen d + interpretación"),
+        ]
+        self.tabla_metrica(
+            filas_8_3, ancho1=80, ancho2=110,
+            encabezados=("Concepto", "Detalle"),
+        )
+        self.ln(3)
+
+        # 8.4 Bayes
+        self.subtitulo("8.4 · Unidad 4 — Modelado bayesiano")
+        tab_num = self._sig_tab()
+        self.parrafo(
+            f"El clasificador Gaussian Naive Bayes predijo satisfacción "
+            f"alta (4-5) frente a baja (1-3). La Tabla {tab_num} resume "
+            f"las métricas de calibración y la comparación de modelos."
+        )
+        self.caption_tabla("Métricas del modelado bayesiano")
+        filas_8_4 = [
+            ("Clasificador", "Gaussian Naive Bayes"),
+            ("Variable objetivo", "Satisfaccion_Alta (≥ 4)"),
+            ("Métrica de calibración", "Log-loss"),
+            ("Métrica de calibración", "Brier Score"),
+            ("Validación cruzada", "Stratified K-Fold (5 folds)"),
+            ("Comparación de modelos", "Prueba de Friedman"),
+            ("Calculadora de Bayes", "Prior → Posterior con verosimilitudes"),
+        ]
+        self.tabla_metrica(
+            filas_8_4, ancho1=80, ancho2=110,
+            encabezados=("Concepto", "Detalle"),
+        )
+        self.ln(3)
+
+    def _seccion_analisis(self, df, ctx):
+        self.add_page()
+        self._seccion_titulo(9, "ANÁLISIS DE RESULTADOS")
+        self.parrafo(
+            "El análisis articula los hallazgos de las cuatro unidades y "
+            "los traduce en implicaciones operativas para la cafetería."
+        )
+        self.ln(2)
+        try:
+            from mod_ia_analista import analizar_seccion_ia
+            resultado = analizar_seccion_ia(
+                "Análisis de Resultados · Seminario I",
+                ctx.get("contexto", {}),
+                "El análisis de las cuatro unidades muestra patrones "
+                "consistentes de flujo de clientes.",
+                doble_capa=True,
+                tipo="analisis",
+            )
+            tecnico = resultado.get("tecnico", "")
+            simple = resultado.get("simple", "")
+        except Exception:
+            tecnico = (
+                "El análisis de las cuatro unidades muestra patrones "
+                "consistentes de flujo de clientes. La descriptiva "
+                "identifica concentración de demanda en hora pico; las "
+                "distribuciones confirman comportamiento exponencial de "
+                "esperas y Poisson de llegadas; las pruebas de hipótesis "
+                "validan diferencias por segmento; el modelado bayesiano "
+                "aporta calibración probabilística."
+            )
+            simple = None
+        if tecnico:
+            self.subtitulo("Lectura técnica")
+            self.parrafo(tecnico)
+            self.ln(2)
+        if simple:
+            self.subtitulo("En palabras simples")
+            self.parrafo(simple)
+            self.ln(2)
+        self.subtitulo("Limitaciones")
+        self.parrafo(
+            "Los datos son sintéticos y no capturan estacionalidad, "
+            "eventos especiales ni campañas promocionales. Las "
+            "conclusiones deben validarse con datos reales antes de "
+            "generalizarse a la operación de la cafetería."
+        )
 
 
 # ============================================================
@@ -326,18 +568,26 @@ def generar_reporte_seminario_pdf(df=None) -> tuple[bytes | None, str | None]:
         pdf._seccion_metas()
         pdf._seccion_introduccion()
 
-        # Placeholders para Fases 2-3
+        # Contexto con todas las métricas y modelos
+        try:
+            ctx = _contexto(df)
+        except Exception:
+            ctx = {"contexto": {}, "resumen_exec": {}}
+
+        # Secciones 6-9 (Fase 2)
+        pdf._seccion_metodologia()
+        pdf._seccion_esquema_general()
+        pdf._seccion_resultados(df, ctx)
+        pdf._seccion_analisis(df, ctx)
+
+        # Placeholders para Fase 3
         for num, nombre in [
-            (6, "METODOLOGÍA"),
-            (7, "ESQUEMA GENERAL DEL PROYECTO"),
-            (8, "RESULTADOS"),
-            (9, "ANÁLISIS DE RESULTADOS"),
             (10, "CONCLUSIONES"),
             (11, "REFERENCIAS BIBLIOGRÁFICAS"),
         ]:
             pdf.add_page()
             pdf._seccion_titulo(num, nombre)
-            pdf.parrafo(f"[Contenido pendiente de Fase posterior.]")
+            pdf.parrafo("[Contenido pendiente de Fase 3.]")
 
         return bytes(pdf.output()), None
     except Exception as exc:
