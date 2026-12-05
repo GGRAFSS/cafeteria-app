@@ -104,6 +104,12 @@ def normalizar_a(n_objetivo: int) -> tuple[bool, str | None, int, int, int, int]
         despues = count_records()
         if despues < 0:
             despues = antes - borrados
+        if despues != antes - borrados:
+            return False, (
+                f"Se intentaron eliminar {borrados} registros, pero la base sigue "
+                f"con {despues} (antes: {antes}). Posible causa: RLS bloquea DELETE "
+                f"en la tabla 'cafeteria'. Revisa las políticas en Supabase."
+            ), antes, despues, borrados, 0
         return True, None, antes, despues, borrados, 0
 
     # Caso rellenar: M < n_objetivo -> agregar sintéticos

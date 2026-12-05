@@ -776,7 +776,13 @@ with tabs[0]:
                         f"✅ Base normalizada: {antes} → {despues} registros "
                         f"({borrados} eliminados, {agregados} agregados)."
                     )
+                    # Limpiar el estado del slider para que tome el nuevo n_actual
+                    st.session_state.pop("norm_objetivo", None)
+                    # Desmarcar el checkbox de confirmación tras completar la acción
+                    st.session_state.pop("norm_confirm", None)
+                    # Limpiar caché de datos y conexión para forzar recarga
                     st.cache_data.clear()
+                    st.cache_resource.clear()
                     st.rerun()
                 else:
                     st.error(f"No se pudo normalizar: {err}")
