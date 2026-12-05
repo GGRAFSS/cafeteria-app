@@ -25,5 +25,10 @@ _out_*.txt
 Seminario_*_test.pdf
 
 
-# Artefactos de generación de reportes
+# Artefactos de generaciï¿½n de reportes
 Seminario_*.pdf
+
+# Salidas temporales de desarrollo (presentaciÃ³n PPTX y renders PNG)
+_tmp_*.py
+Seminario.pptx
+_ppt_png/

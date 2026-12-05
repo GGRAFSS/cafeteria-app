@@ -454,6 +454,54 @@ with st.sidebar:
             key="btn_descargar_seminario",
         )
 
+    # ============================================================
+    # PRESENTACIÓN SEMINARIO I (PPTX, Fase 4)
+    # ============================================================
+    st.markdown("### 🖼️ Presentación Seminario I")
+    st.caption(
+        "Doce diapositivas 16:9 en formato claro: portada, agenda, título, "
+        "objetivos, justificación, metas, introducción, metodología, esquema "
+        "general, resultados, análisis y cierre."
+    )
+    if st.button(
+        "🖼️ Generar Presentación Seminario I",
+        use_container_width=True,
+        key="btn_generar_ppt_seminario",
+    ):
+        if df.empty:
+            st.warning("Sin datos. Captura o carga registros primero.")
+        else:
+            with st.spinner("Maquetando la presentación… (~10 s)"):
+                try:
+                    from mod_presentacion_seminario import (
+                        generar_presentacion_seminario,
+                    )
+                    ppt_bytes = generar_presentacion_seminario(df)
+                    err_ppt = None
+                except ImportError as exc:
+                    ppt_bytes, err_ppt = None, f"Módulo no disponible: {exc}"
+                except ValueError as exc:
+                    ppt_bytes, err_ppt = None, str(exc)
+            if err_ppt:
+                st.session_state.pop("ppt_seminario", None)
+                st.error(f"Error: {err_ppt}")
+            else:
+                st.session_state["ppt_seminario"] = ppt_bytes
+                st.success("✅ Presentación Seminario I generada.")
+
+    if st.session_state.get("ppt_seminario"):
+        st.download_button(
+            "⬇️ Descargar Presentación Seminario I",
+            data=st.session_state["ppt_seminario"],
+            file_name="Presentacion_Seminario_I.pptx",
+            mime=(
+                "application/vnd.openxmlformats-officedocument"
+                ".presentationml.presentation"
+            ),
+            use_container_width=True,
+            key="btn_descargar_ppt_seminario",
+        )
+
 # ============================================================
 # BANNER DE ERROR
 # ============================================================
